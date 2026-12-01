@@ -17,6 +17,7 @@ func TestFlow(t *testing.T) {
 		want  string // one letter per stage: d done, c current, t todo
 	}{
 		{"no-input", false, "ctttt" + "t"},
+		{"readiness", false, "ctttt" + "t"},
 		{"new", false, "dcttt" + "t"},
 		{"draft", false, "ddcttt"},
 		{"output", false, "ddcttt"},
@@ -52,6 +53,7 @@ func TestActions(t *testing.T) {
 		want  string
 	}{
 		{"no-input", false, ""},
+		{"readiness", false, "generate-specs"},
 		{"draft", false, "generate-specs"},
 		{"unpublished", false, "generate-specs,refine-specs"},
 		{"awaiting", false, "update-specs,update-manual,generate-design"},

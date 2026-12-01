@@ -87,13 +87,13 @@ func TestNext(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 	w("prespec/x.md", "raw")
-	if s := step(); s.Human || !strings.Contains(s.Action, "prespec-readiness") || s.State != StateNew {
+	if s := step(); s.Human || !strings.Contains(s.Action, "prespec-readiness") || s.State != StateReadiness {
 		t.Fatalf("the pre-spec is measured before the gaps: %+v", s)
 	}
 	if err := readiness.Store(root, ".sdkit", "prespec", "x", readiness.Insufficient); err != nil {
 		t.Fatal(err)
 	}
-	if s := step(); !s.Human || !strings.Contains(s.Action, "INSUFFICIENT") {
+	if s := step(); !s.Human || !strings.Contains(s.Action, "INSUFFICIENT") || s.State != StateReadiness {
 		t.Fatalf("an insufficient pre-spec waits for the analyst: %+v", s)
 	}
 	_ = readiness.Store(root, ".sdkit", "prespec", "x", readiness.Ready)

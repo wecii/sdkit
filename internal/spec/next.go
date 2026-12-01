@@ -22,7 +22,8 @@ type Step struct {
 // Where a spec is in its life, from the pre-spec to the Tech Lead's approval. The names are a contract with the panel.
 const (
 	StateNoInput     = "no-input"    // no pre-spec, no draft, no output
-	StateNew         = "new"         // a pre-spec exists, nothing is drafted
+	StateReadiness   = "readiness"   // a pre-spec exists and is being measured, or waits for the analyst (thin or insufficient)
+	StateNew         = "new"         // a pre-spec exists and is enough, nothing is drafted
 	StateDraft       = "draft"       // drafted, in review (or about to become the output)
 	StateOutput      = "output"      // the OpenSpec output exists and is in review
 	StateUnpublished = "unpublished" // the output passed review and has not gone to a PR
@@ -68,7 +69,7 @@ func Next(root, id string) Step {
 		// before the gap round: is the pre-spec the right kind of document, deep enough, for this work (PRESPEC_READINESS=0 skips it)
 		if !readinessOff(e.get("PRESPEC_READINESS")) {
 			if a, human := readiness.Gate(root, e.kit, e.prespec, id); a != "" {
-				return Step{Action: a, Human: human, Why: "the gap round is spent only on a usable pre-spec", State: StateNew}
+				return Step{Action: a, Human: human, Why: "the gap round is spent only on a usable pre-spec", State: StateReadiness}
 			}
 		}
 		return Step{Action: "collect every open point of the pre-spec as ONE batch of questions (decision / fact / default), settle the answers, then draft in a fresh subagent", Human: true, Why: "questions come first, once", State: StateNew}
