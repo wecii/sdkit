@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"github.com/wecii/sdkit/internal/readiness"
 	"os"
 	"path/filepath"
 	"sort"
@@ -27,6 +28,7 @@ func List(root string) []Entry {
 			switch {
 			case files && !d.IsDir() && strings.HasSuffix(name, ".md"):
 				name = strings.TrimSuffix(name, ".md")
+			case files && d.IsDir() && readiness.SHA(root, e.prespec, name) != "": // a pre-spec directory holding markdown
 			case !files && d.IsDir():
 			default:
 				continue

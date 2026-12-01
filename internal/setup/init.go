@@ -368,6 +368,7 @@ func (s *Setup) initPersona(o InitOptions, persona string) error {
 	case "analyst":
 		s.envKey(envFile, persona, "PRESPEC_DIR", "prespec", "Git-ignored directory for pre-specs (raw input). Its content is never committed. Default: prespec")
 		s.envKey(envFile, persona, "SPEC_REVIEW_MAX_ROUNDS", "4", "Most review rounds per spec before a human decides. Default: 4")
+		s.envKey(envFile, persona, "PRESPEC_READINESS", "1", "1: measure the pre-spec (right kind of document, deep enough) before the gap scan; a THIN or INSUFFICIENT verdict stops until the analyst completes it or overrides. 0 = skip. Default: 1")
 		s.envKey(envFile, persona, "ANALYST_LANGUAGE", "tr", "Language of the analyst's prose and of the generated specs (ISO 639-1 code or a name, e.g. tr, en). Default: tr")
 	}
 	if persona == "standalone" {

@@ -23,6 +23,12 @@ To see whether you are up to date: `<project-dir>/.scaffold-version` is the kit 
 
 There is no `<kit>/bin/upgrade.sh` any more: the kit is one binary and a checkout of it is not needed.
 
+## 3.0.2 -> 3.1.0: the pre-spec is measured before the gap scan
+
+No manual step for most projects. `generate-specs` has a new step 2: the `prespec-readiness` role (read-only, light tier) says whether the pre-spec is the right kind of document, and deep enough, for the work it describes. The verdict (`READY`, `THIN`, `INSUFFICIENT`) is computed by `sdkit prespec readiness <file> <id>`; on `THIN` or `INSUFFICIENT` the analyst completes the pre-spec or goes on anyway (`sdkit prespec readiness --override <id>`, only after their explicit yes). The skill now has 11 steps. A pre-spec kept as a directory (`prespec/<id>/*.md`) is now seen by `sdkit spec next` and the spec list too.
+
+`sdkit upgrade` adds the new `PRESPEC_READINESS=1` line to the analyst's `sdkit.env`; set it to `0` to skip the step. A project with its own text for the gap scan can add `<project-dir>/roles.d/prespec-readiness.md` for project-specific dimensions. Refresh the plugin (`/plugin`) so the new skill text and role reach Claude Code, and run `sdkit sync` in copy mode.
+
 ## 3.0.1 -> 3.0.2: a management page in the VS Code extension
 
 No manual step. The extension's middle page is now a place to work from, not only to watch: the specs as cards, a spec's page with its flow, the actions its stage allows and its files, and the run with a stepper, a status card, and a second tab with the agent's whole conversation (reasoning, every tool call and its output, folded). A run can be stopped and continued (or restarted fresh) from the page. "Spec'i güncelle" asks what to change (or takes the edited files / the PR comments when left empty), and works before the PR as well as after it; before the spec goes to the Tech Lead, `generate-specs` now asks once whether to send it, edit it first or have the agent change it. The design question is its own, visible last step (`Step n/10`), and "Tasarım üret" is a button on a spec. `sdkit ext run` takes `--note <text>`. Use this `sdkit` with this extension (`brew upgrade sdkit`). Also in: `tasks.md` split by role and Jira tasks drafted from it, and `business-requirements.md` ([guide.md](guide.md)).

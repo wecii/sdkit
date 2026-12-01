@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/wecii/sdkit/internal/readiness"
 	"github.com/wecii/sdkit/internal/review"
 	"github.com/wecii/sdkit/internal/testutil"
 )
@@ -86,6 +87,16 @@ func TestNext(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 	w("prespec/x.md", "raw")
+	if s := step(); s.Human || !strings.Contains(s.Action, "prespec-readiness") || s.State != StateNew {
+		t.Fatalf("the pre-spec is measured before the gaps: %+v", s)
+	}
+	if err := readiness.Store(root, ".sdkit", "prespec", "x", readiness.Insufficient); err != nil {
+		t.Fatal(err)
+	}
+	if s := step(); !s.Human || !strings.Contains(s.Action, "INSUFFICIENT") {
+		t.Fatalf("an insufficient pre-spec waits for the analyst: %+v", s)
+	}
+	_ = readiness.Store(root, ".sdkit", "prespec", "x", readiness.Ready)
 	if s := step(); !s.Human || !strings.Contains(s.Action, "ONE batch") || s.State != StateNew {
 		t.Fatalf("questions are collected once, up front: %+v", s)
 	}
