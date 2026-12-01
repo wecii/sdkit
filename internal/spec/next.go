@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/wecii/sdkit/internal/lint"
+	"github.com/wecii/sdkit/internal/readiness"
 	"github.com/wecii/sdkit/internal/review"
 )
 
@@ -21,7 +22,8 @@ type Step struct {
 // Where a spec is in its life, from the pre-spec to the Tech Lead's approval. The names are a contract with the panel.
 const (
 	StateNoInput     = "no-input"    // no pre-spec, no draft, no output
-	StateNew         = "new"         // a pre-spec exists, nothing is drafted
+	StateReadiness   = "readiness"   // a pre-spec exists and is being measured, or waits for the analyst (thin or insufficient)
+	StateNew         = "new"         // a pre-spec exists and is enough, nothing is drafted
 	StateDraft       = "draft"       // drafted, in review (or about to become the output)
 	StateOutput      = "output"      // the OpenSpec output exists and is in review
 	StateUnpublished = "unpublished" // the output passed review and has not gone to a PR
@@ -58,10 +60,18 @@ func Next(root, id string) Step {
 		}
 		return Step{Action: fmt.Sprintf("review round on %s: sdkit review changed %s, plan --round N, begin, fresh reviewers on the changed files, record", target, rid), Why: "no fresh PASS"}
 	}
+	// the pre-spec is <id>.md or a directory <id>/ holding markdown, as `sdkit prespec check` accepts
+	hasPre := exists(filepath.Join(e.prespec, id+".md")) || readiness.SHA(root, e.prespec, id) != ""
 	switch {
-	case !exists(filepath.Join(e.prespec, id+".md")) && !exists(draft) && !exists(out):
+	case !hasPre && !exists(draft) && !exists(out):
 		return Step{Action: fmt.Sprintf("sdkit prespec check %s: there is no pre-spec", id), Human: true, Why: "no input", State: StateNoInput}
 	case !exists(draft) && !exists(out):
+		// before the gap round: is the pre-spec the right kind of document, deep enough, for this work (PRESPEC_READINESS=0 skips it)
+		if !readinessOff(e.get("PRESPEC_READINESS")) {
+			if a, human := readiness.Gate(root, e.kit, e.prespec, id); a != "" {
+				return Step{Action: a, Human: human, Why: "the gap round is spent only on a usable pre-spec", State: StateReadiness}
+			}
+		}
 		return Step{Action: "collect every open point of the pre-spec as ONE batch of questions (decision / fact / default), settle the answers, then draft in a fresh subagent", Human: true, Why: "questions come first, once", State: StateNew}
 	case exists(draft) && !exists(out):
 		if s := round(id+"-draft", draft); s.Action != "" {
@@ -87,4 +97,13 @@ func Next(root, id string) Step {
 		return Step{Action: "wait for the Tech Lead's merge of the PR; the merge is the approval. For a v0.x, then promote (sdkit spec promote) on a new branch", Human: true, Why: "approval is not ours", State: StateAwaiting}
 	}
 	return Step{Action: "done: give generate-tasks the merged SHA", Why: "approved", State: StateApproved}
+}
+
+// readinessOff: the readiness step is on unless the setting says no.
+func readinessOff(v string) bool {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "0", "off", "false", "no":
+		return true
+	}
+	return false
 }

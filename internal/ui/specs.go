@@ -33,6 +33,7 @@ var stateText = map[string]struct {
 	cont  bool
 }{
 	spec.StateNoInput:     {"Ön-spec yok", false},
+	spec.StateReadiness:   {"Ön-spec yeterlilik kontrolünde", true},
 	spec.StateNew:         {"Ön-spec hazır, spec üretimi başlamadı", true},
 	spec.StateDraft:       {"Taslak hazırlanıyor", true},
 	spec.StateOutput:      {"Spec gözden geçiriliyor", true},
@@ -46,6 +47,10 @@ func specItem(e spec.Entry) SpecItem {
 	t, ok := stateText[e.State]
 	if !ok {
 		t.label = e.State
+	}
+	if e.State == spec.StateReadiness && e.Human {
+		// the measure found the pre-spec thin or insufficient: the analyst completes it or goes on anyway; a run asks which
+		t.label = "Ön-spec yetersiz: tamamlayın ya da devam edin"
 	}
 	return SpecItem{ID: e.ID, State: e.State, Label: t.label, Continue: t.cont, Waiting: e.State == spec.StateAwaiting,
 		Update: e.State == spec.StateAwaiting || e.State == spec.StateApproved, Merge: e.State == spec.StateApproved, Tasks: e.State == spec.StateApproved, Flow: Flow(e.State, false)}

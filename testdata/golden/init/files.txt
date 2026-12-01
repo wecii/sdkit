@@ -65,6 +65,7 @@ README.md ->
 .codex/agents/engineer.toml
 .codex/agents/flow-modeler.toml
 .codex/agents/prespec-gaps.toml
+.codex/agents/prespec-readiness.toml
 .codex/agents/requirements-writer.toml
 .codex/agents/reviewer.toml
 .codex/agents/scout.toml

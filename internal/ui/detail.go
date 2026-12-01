@@ -36,7 +36,7 @@ var flowSteps = []struct{ key, label string }{
 // stageOf is the index of the stage a state is in; -1 for a state the panel does not know.
 func stageOf(state string) int {
 	switch state {
-	case spec.StateNoInput:
+	case spec.StateNoInput, spec.StateReadiness:
 		return 0
 	case spec.StateNew:
 		return 1
@@ -81,6 +81,8 @@ type ActionItem struct {
 // Actions is what can be done at a stage, and nothing else: the page never offers a step the flow is not at.
 func Actions(state string, openChange bool) []ActionItem {
 	switch state {
+	case spec.StateReadiness:
+		return []ActionItem{{"generate-specs", "Devam et", "Ön-spec önce ölçülür: yeterli değilse neyin eksik olduğunu gösteririm; siz tamamlarsınız ya da böyle devam etmeyi seçersiniz.", true}}
 	case spec.StateNew, spec.StateDraft, spec.StateOutput:
 		return []ActionItem{{"generate-specs", "Devam et", "Eksik noktaları soracağım, taslağı hazırlayıp gözden geçireceğim.", true}}
 	case spec.StateUnpublished:
@@ -242,7 +244,7 @@ func listFiles(root, id, state string, info spec.Info, branch string) ([]FileIte
 	want := ""
 	// the pre-spec is the input of everything below it: always readable, and editable only until a draft is made from it
 	if st, err := os.Lstat(filepath.Join(root, filepath.FromSlash(info.Prespec))); err == nil && st.Mode().IsRegular() && strings.HasSuffix(info.Prespec, ".md") {
-		it := FileItem{Path: info.Prespec, Group: "Ön-spec", Editable: state == spec.StateNew}
+		it := FileItem{Path: info.Prespec, Group: "Ön-spec", Editable: state == spec.StateNew || state == spec.StateReadiness}
 		if !it.Editable {
 			it.Why = "Spec üretimi başladı; ön-spec artık kaynak olarak okunur."
 		}

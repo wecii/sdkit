@@ -144,7 +144,7 @@ func SpecPublish(o Opts, id string) []Line {
 	if st, err := os.Stat(filepath.Join(p.Root, spec.SpecsDir(p.set), id)); err != nil || !st.IsDir() {
 		p.add("FAIL", "%s/%s yok: önce propose adımı çalışmalı", "%s/%s does not exist: the propose step has to run first", spec.SpecsDir(p.set), id)
 	} else if p.firstPublishWithoutBR(id) {
-		p.add("FAIL", "%s/%s/business-requirements.md yok: ilk yayından önce requirements-writer ile yazılmalı (generate-specs adım 7)", "%s/%s/business-requirements.md does not exist: a spec's first publish needs it, written by the requirements-writer (generate-specs step 7)", spec.SpecsDir(p.set), id)
+		p.add("FAIL", "%s/%s/business-requirements.md yok: ilk yayından önce requirements-writer ile yazılmalı (generate-specs adım 8)", "%s/%s/business-requirements.md does not exist: a spec's first publish needs it, written by the requirements-writer (generate-specs step 8)", spec.SpecsDir(p.set), id)
 	} else if r := review.Status(p.Root, id); !r.OK() {
 		p.add("FAIL", "taze bir review PASS yok: %s", "there is no fresh review PASS: %s", r.Reason)
 	} else {

@@ -87,7 +87,7 @@ func TestListSpecs(t *testing.T) {
 	for _, s := range ListSpecs(root) {
 		got = append(got, s.ID+":"+s.State+":"+map[bool]string{true: "devam", false: "-"}[s.Continue])
 	}
-	if strings.Join(got, " ") != "eski:output:devam yeni:new:devam" {
+	if strings.Join(got, " ") != "eski:output:devam yeni:readiness:devam" {
 		t.Errorf("list = %v", got)
 	}
 }

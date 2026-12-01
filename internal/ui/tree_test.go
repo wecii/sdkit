@@ -89,7 +89,7 @@ func TestListSpecsReadsASpecFromItsWorktree(t *testing.T) {
 		}
 		return ""
 	}
-	if state() != "new" {
+	if state() != "readiness" { // a fresh pre-spec is measured before it counts as ready
 		t.Fatalf("a pre-spec and nothing else: %s", state())
 	}
 	os.MkdirAll(filepath.Join(p, ".sdkit", "work", "spec-draft", "odeme"), 0o755) // the agent drafted it in its worktree

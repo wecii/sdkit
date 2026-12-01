@@ -6,7 +6,7 @@
 
 **Make your coding agent follow a real engineering process, enforced by code instead of left to its good intentions.**
 
-![Version 3.0.2](https://img.shields.io/badge/version-3.0.1-blue)
+![Version 3.1.0](https://img.shields.io/badge/version-3.1.0-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-informational)
 ![Codex](https://img.shields.io/badge/Codex-supported-informational)
@@ -150,7 +150,7 @@ Flows, limits and open decisions: [docs/role-aware.md](docs/role-aware.md).
 | | `PR_HOST` | `bitbucket` (or `github`, `gitlab`; `auto` reads the origin URL) |
 | | `TRACKER=jira`, `JIRA_BASE_URL`, `JIRA_PROJECT` | your Jira site and project key (`generate-tasks` creates the subtasks there) |
 | | `JIRA_SUBTASK_TYPE`, `JIRA_TASK_TYPE`, `JIRA_CHANGE_TYPE`, `JIRA_LINK_TYPE` | your Jira issue and link type names, if they differ from the defaults |
-| | `ANALYST_LANGUAGE`, `SPEC_REVIEW_MAX_ROUNDS`, `PRESPEC_DIR` | language of the specs (`tr`), review rounds before a person decides (`4`), the pre-spec folder (`prespec`) |
+| | `ANALYST_LANGUAGE`, `SPEC_REVIEW_MAX_ROUNDS`, `PRESPEC_DIR`, `PRESPEC_READINESS` | language of the specs (`tr`), review rounds before a person decides (`4`), the pre-spec folder (`prespec`), the readiness check before the gap scan (`1`; `0` skips it) |
 | | `SPEC_CHECK_ON_PUSH=1` | optional: the pre-push hook runs `sdkit spec check` for a spec's base branch |
 | `.sdkit/sdkit.local.env` (you) | `BITBUCKET_EMAIL`, `BITBUCKET_TOKEN` | your Bitbucket account e-mail and an API token (repository + pull request write). An `ATCTT...` access token is sent as Bearer and needs no e-mail. Alternatively an origin URL that embeds the credentials, or `PR_TOKEN_REPO` |
 | | `JIRA_EGRESS=allow`, `JIRA_API_TOKEN`, `JIRA_USER` | allow Jira calls from this machine, your Jira token, your Jira account (Cloud: your e-mail). `JIRA_USER` is also the name recorded when you accept a review finding or decide in `merge-specs`, so set it before |
@@ -340,7 +340,7 @@ More in [docs/developer-workflow.md](docs/developer-workflow.md) §7 and the one
 
 Your session is the *orchestrator*. It hands narrow jobs to *roles*, each run as a fresh agent. Roles declare a cost tier, never a model name. The `orchestrator` is not an agent file: it is your own session, playing the role defined in `core/roles/orchestrator.md`.
 
-Nine skills and fourteen roles ship in this version.
+Nine skills and fifteen roles ship in this version.
 
 ### Roles
 
@@ -355,6 +355,7 @@ Nine skills and fourteen roles ship in this version.
 | `spec-reviewer` | Analyst environment: reviews a PRD, ADR or feature spec against a rubric. Read-only |
 | `requirements-writer` | Analyst environment: writes and refreshes `business-requirements.md`, a derived view of the spec that developers, analysts, customers and PMs can all read. Edits that one file only |
 | `flow-modeler` | Analyst environment: models a published spec as lanes, steps and decisions (the input of `sdkit design build`, which makes the BPMN 2.0 file) so a designer gets a first picture before the real UI design. Edits its one model file only |
+| `prespec-readiness` | Analyst environment: measures whether a pre-spec is the right kind of document, and deep enough, before the gap scan; the analyst may override a thin verdict. Read-only, light tier |
 | `prespec-gaps` | Analyst environment: scans a pre-spec before any draft and lists every open point as decision, fact or default, so the analyst answers once. Read-only, light tier |
 
 ### Skills

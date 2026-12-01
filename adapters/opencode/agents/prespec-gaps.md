@@ -1,5 +1,5 @@
 ---
-description: "Read-only scan of a pre-spec before any draft exists; lists every open point as a decision, a fact or a default so the analyst answers once, up front. Analyst environment (generate-specs step 2)."
+description: "Read-only scan of a pre-spec before any draft exists; lists every open point as a decision, a fact or a default so the analyst answers once, up front. Analyst environment (generate-specs step 3)."
 mode: subagent
 model: anthropic/claude-haiku-5-5
 permission:

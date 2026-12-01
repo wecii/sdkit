@@ -25,8 +25,12 @@ description = "Models the business process of a published spec as lanes, steps a
 config_file = "agents/flow-modeler.toml"
 
 [agents.prespec-gaps]
-description = "Read-only scan of a pre-spec before any draft exists; lists every open point as a decision, a fact or a default so the analyst answers once, up front. Analyst environment (generate-specs step 2)."
+description = "Read-only scan of a pre-spec before any draft exists; lists every open point as a decision, a fact or a default so the analyst answers once, up front. Analyst environment (generate-specs step 3)."
 config_file = "agents/prespec-gaps.toml"
+
+[agents.prespec-readiness]
+description = "Read-only measure of whether a pre-spec is the right kind of document, and deep enough, for the work it describes; runs before the gap scan. Analyst environment (generate-specs step 2)."
+config_file = "agents/prespec-readiness.toml"
 
 [agents.requirements-writer]
 description = "Writes and refreshes business-requirements.md, the document that brings developers, analysts, customers and PMs together, as a derived view of the published spec (proposal, design, specs, tasks). Analyst environment; use it only from generate-specs, update-specs and merge-specs."
