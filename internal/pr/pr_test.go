@@ -1,10 +1,13 @@
 package pr
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -42,5 +45,42 @@ func TestRepoSlug(t *testing.T) {
 		if g != w {
 			t.Errorf("%s: %q", o, g)
 		}
+	}
+}
+
+// Comments span several pages, replies and inline notes are labelled, deleted ones are dropped.
+func TestBitbucketComments(t *testing.T) {
+	var s *httptest.Server
+	s = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/repositories/a/b/pullrequests":
+			_, _ = w.Write([]byte(`{"values":[{"id":7}]}`))
+		case r.URL.Query().Get("page") == "2":
+			_, _ = w.Write([]byte(`{"values":[{"id":3,"content":{"raw":"second page"},"user":{"display_name":"Lead"},"parent":{"id":1}}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"values":[{"id":1,"content":{"raw":"fix this"},"user":{"display_name":"Lead"},"inline":{"path":"spec.md","to":12}},{"id":2,"deleted":true,"content":{"raw":"gone"}}],"next":"` + s.URL + `/repositories/a/b/pullrequests/7/comments?page=2"}`))
+		}
+	}))
+	defer s.Close()
+	dir := t.TempDir()
+	for _, a := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://bitbucket.org/a/b.git"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, a...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", a, out)
+		}
+	}
+	var out bytes.Buffer
+	env := map[string]string{"PR_API_BASE": s.URL, "BITBUCKET_TOKEN": "ATCTT1"}
+	r := &Request{Dir: dir, Host: "bitbucket", Out: &out, Getenv: func(k string) string { return env[k] }}
+	if err := r.Comments(context.Background(), "feat"); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, w := range []string{"#1 Lead", "[spec.md:12]", "fix this", "#3 Lead", "(reply to #1)", "second page"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q in %s", w, got)
+		}
+	}
+	if strings.Contains(got, "gone") {
+		t.Errorf("deleted comment shown: %s", got)
 	}
 }

@@ -74,11 +74,12 @@ type found struct {
 	Links struct{ HTML struct{ Href string } }
 }
 
-func (r *Request) bitbucket(ctx context.Context, source, desc string) error {
+// auth resolves the credentials and the pullrequests base URL of the origin repository.
+func (r *Request) auth() (credentials, string, error) {
 	creds := reCreds.FindStringSubmatch(r.tokenURL())
 	token := r.env("BITBUCKET_TOKEN")
 	if token == "" && creds == nil {
-		return fail(1, "no token: the origin URL carries none; set BITBUCKET_TOKEN or PR_TOKEN_REPO (see docs/hosts.md)")
+		return credentials{}, "", fail(1, "no token: the origin URL carries none; set BITBUCKET_TOKEN or PR_TOKEN_REPO (see docs/hosts.md)")
 	}
 	if token == "" {
 		token = creds[1][strings.Index(creds[1], ":")+1:]
@@ -88,14 +89,123 @@ func (r *Request) bitbucket(ctx context.Context, source, desc string) error {
 		email = gitx.Config(r.Dir, "user.email")
 	}
 	if !strings.HasPrefix(r.env("BITBUCKET_TOKEN"), "ATCTT") && email == "" {
-		return fail(2, "set BITBUCKET_EMAIL or git config user.email (the Bitbucket account email)")
+		return credentials{}, "", fail(2, "set BITBUCKET_EMAIL or git config user.email (the Bitbucket account email)")
 	}
 	origin, _ := gitx.Run(r.Dir, "remote", "get-url", "origin")
 	m := reRepo.FindStringSubmatch(origin)
 	if m == nil {
-		return fail(1, "origin is not a Bitbucket URL")
+		return credentials{}, "", fail(1, "origin is not a Bitbucket URL")
 	}
-	c, base := credentials{token, email}, r.api()+"/repositories/"+m[1]+"/pullrequests"
+	return credentials{token, email}, r.api() + "/repositories/" + m[1] + "/pullrequests", nil
+}
+
+// bbComment is one Bitbucket PR comment as the API returns it.
+type bbComment struct {
+	ID      int
+	Deleted bool
+	Created string `json:"created_on"`
+	Content struct{ Raw string }
+	User    struct {
+		Display string `json:"display_name"`
+	}
+	Parent *struct{ ID int }
+	Inline *struct {
+		Path string
+		To   *int
+		From *int
+	}
+}
+
+// bitbucketComments prints every comment of the PR of a branch (open first, else the latest of any state),
+// following the API's pagination, which a single GET silently truncates.
+func (r *Request) bitbucketComments(ctx context.Context, branch string) error {
+	c, base, err := r.auth()
+	if err != nil {
+		return err
+	}
+	get := func(url string) ([]byte, error) {
+		code, b, err := r.call(ctx, c, "GET", url, nil)
+		if err != nil {
+			return nil, fail(1, "%v", err)
+		}
+		if code >= 400 || code == 0 {
+			hint := ""
+			if code == 401 || code == 403 {
+				hint = " (the token needs the pullrequest read scope; with an app password check BITBUCKET_EMAIL)"
+			}
+			return nil, fail(1, "HTTP %d: %s%s", code, trunc(b), hint)
+		}
+		return b, nil
+	}
+	find := func(q string) (int, error) {
+		b, err := get(base + "?pagelen=1&sort=-updated_on&q=" + queryEscape(q))
+		if err != nil {
+			return 0, err
+		}
+		var v struct{ Values []found }
+		_ = json.Unmarshal(b, &v)
+		if len(v.Values) == 0 {
+			return 0, nil
+		}
+		return v.Values[0].ID, nil
+	}
+	q := fmt.Sprintf(`source.branch.name="%s"`, branch)
+	id, err := find(q + ` AND state="OPEN"`)
+	if err == nil && id == 0 {
+		id, err = find(q)
+	}
+	if err != nil {
+		return err
+	}
+	if id == 0 {
+		return fail(1, "no PR for branch %s", branch)
+	}
+	url, n := fmt.Sprintf("%s/%d/comments?pagelen=100", base, id), 0
+	for url != "" {
+		b, err := get(url)
+		if err != nil {
+			return err
+		}
+		var page struct {
+			Values []bbComment
+			Next   string
+		}
+		if err := json.Unmarshal(b, &page); err != nil {
+			return fail(1, "unreadable comments page: %v", err)
+		}
+		for _, cm := range page.Values {
+			if cm.Deleted || strings.TrimSpace(cm.Content.Raw) == "" {
+				continue
+			}
+			n++
+			head := fmt.Sprintf("#%d %s %s", cm.ID, cm.User.Display, cm.Created)
+			if cm.Parent != nil {
+				head += fmt.Sprintf(" (reply to #%d)", cm.Parent.ID)
+			}
+			if in := cm.Inline; in != nil {
+				head += " [" + in.Path
+				if in.To != nil {
+					head += fmt.Sprintf(":%d", *in.To)
+				} else if in.From != nil {
+					head += fmt.Sprintf(":%d", *in.From)
+				}
+				head += "]"
+			}
+			fmt.Fprintf(r.Out, "%s\n%s\n\n", head, strings.TrimSpace(cm.Content.Raw))
+		}
+		url = page.Next
+	}
+	if n == 0 {
+		fmt.Fprintf(r.Out, "PR #%d has no comments\n", id)
+	}
+	return nil
+}
+
+func (r *Request) bitbucket(ctx context.Context, source, desc string) error {
+	c, base, err := r.auth()
+	if err != nil {
+		return err
+	}
 	lookup := func(what string) (*found, error) {
 		q := queryEscape(fmt.Sprintf(`source.branch.name="%s" AND state="OPEN"`, source))
 		code, b, err := r.call(ctx, c, "GET", base+"?q="+q, nil)

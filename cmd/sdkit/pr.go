@@ -17,10 +17,11 @@ import (
 func init() { cli.Register("pr", runPR) }
 
 const prUsage = `usage: sdkit pr open [--repo-dir D] [--check|--reuse|--update|--close BRANCH] "<title>" <description-file> [destination-branch]
-       sdkit pr check [--base REF] [--list] [--milestone]`
+       sdkit pr check [--base REF] [--list] [--milestone]
+       sdkit pr comments [--repo-dir D] [BRANCH]   (all comments of the branch's PR; default: current branch)`
 
 func runPR(args []string) int {
-	if len(args) == 0 || (args[0] != "open" && args[0] != "check") {
+	if len(args) == 0 || (args[0] != "open" && args[0] != "check" && args[0] != "comments") {
 		fmt.Fprintln(os.Stderr, prUsage)
 		return cli.ExitUsage
 	}
@@ -116,6 +117,13 @@ func runPR(args []string) int {
 	r.Host = r.Getenv("PR_HOST")
 	if v, ok := s.Raw("PR_HOST"); r.Host == "" && ok {
 		r.Host = v
+	}
+	if sub == "comments" {
+		branch := ""
+		if len(pos) > 0 {
+			branch = pos[0]
+		}
+		return end(r.Comments(context.Background(), branch))
 	}
 	if check {
 		n, err := r.Check(context.Background())
