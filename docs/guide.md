@@ -568,6 +568,7 @@ Task and session value report: roles/models, token categories, API-equivalent co
 - `sdkit route reservations`, `SDKIT_CHILD_RUN`: stale reservation lifetime and the `sdkit run-role` child-session marker (the Stop hook does not write the same tokens twice; not verified live).
 - `sdkit pricing refresh|status`: the price table `<project-dir>/pricing.json` (public AWS Bedrock list; `sdkit init` installs it, `sdkit doctor --update-pricing` refreshes it; a table you edited is never replaced). [design-usage.md](design-usage.md) §3.
 - `sdkit usage window|reconcile`: the share of a cumulative session transcript that belongs to the open task, and filling in subagent runs that were unreadable at SubagentStop.
+- `sdkit pr comments [BRANCH]`: every comment of the branch's PR (Bitbucket through the REST API with pagination, GitHub/GitLab through `gh`/`glab`); how `update-specs` reads Tech Lead change requests.
 - `sdkit pr check [--milestone]`: cheap PR check (T0+T1), T3 at a milestone; `templates/ci/pr-check.yml` is an example, not installed.
 
 ### `sdkit plan parity <plan.md> <proposal.md> [tasks.md] [--loose]`

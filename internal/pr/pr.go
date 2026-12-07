@@ -113,6 +113,38 @@ func (r *Request) Run(ctx context.Context) error {
 	return r.cli(ctx, host, source, string(desc))
 }
 
+// Comments prints the comments of the PR of branch (the current branch when empty). Bitbucket goes through
+// the REST API; GitHub and GitLab pass through what gh and glab print.
+func (r *Request) Comments(ctx context.Context, branch string) error {
+	host, err := r.ResolveHost()
+	if err != nil {
+		return err
+	}
+	if branch == "" {
+		branch, _ = gitx.Run(r.Dir, "rev-parse", "--abbrev-ref", "HEAD")
+	}
+	if host == "bitbucket" {
+		return r.bitbucketComments(ctx, branch)
+	}
+	bin, args := "gh", []string{"pr", "view", branch, "--comments"}
+	if host == "gitlab" {
+		bin, args = "glab", []string{"mr", "view", branch, "--comments"}
+	}
+	if _, err := proc.LookPath(bin); err != nil {
+		return fail(2, "PR_HOST=%s needs the %s CLI", host, bin)
+	}
+	res, err := r.run(ctx, bin, args...)
+	if err != nil {
+		return fail(1, "%s: %v", bin, err)
+	}
+	fmt.Fprint(r.Out, res.Stdout)
+	if res.Code != 0 {
+		fmt.Fprint(r.Err, res.Stderr)
+		return &Error{res.Code, ""}
+	}
+	return nil
+}
+
 func (r *Request) run(ctx context.Context, name string, args ...string) (proc.Result, error) {
 	return proc.Run(ctx, r.Dir, nil, name, args...)
 }

@@ -2,6 +2,8 @@
 
 `sdkit pr open "<title>" <description-file> [destination-branch]` opens the PR for the current branch (destination defaults to `BASE_BRANCH`). `PR_HOST` in `<project-dir>/sdkit.env` selects the host; an environment variable overrides it. (These are Git hosting services; the agent tools the kit runs on - Claude Code, Codex, OpenCode, Cursor, Gemini CLI - are covered in the README and `docs/guide.md` §16.)
 
+`sdkit pr comments [branch]` prints the comments of that branch's PR (default: the current branch) with the same credentials; on Bitbucket the token needs the pull request read scope.
+
 Push the branch first: every host refuses with exit 1 when `origin/<branch>` does not exist. An unknown `PR_HOST` exits with code 2 before touching the network.
 
 | `PR_HOST` | Tool | Setup |
