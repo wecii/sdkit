@@ -140,6 +140,7 @@ func Doctor(root string, s *Setup, getenv func(string) string) (fails, warns int
 	}
 	d.projectFiles(dir, envp)
 	d.claudeSettings()
+	d.hookWiring()
 	hosts := d.hosts(dir)
 	d.versions(dir)
 	d.ciGate()
@@ -416,6 +417,37 @@ func (d *doctor) claudeSettings() {
 		d.bad("marketplace url missing in %s (extraKnownMarketplaces)", name)
 	} else {
 		d.ok("marketplace: %s", url)
+	}
+}
+
+// hookWiring warns when `sdkit hook SubagentStop` is registered more than once: every guard of the event then runs twice
+// (a doubled agent.end and, for a verdict, a refused duplicate). The plugin itself carries one registration; the project
+// settings files and the user's own settings add more.
+func (d *doctor) hookWiring() {
+	const cmd = "sdkit hook SubagentStop"
+	n, where := 0, []string{}
+	if (d.has(".claude/settings.json") || d.has(".claude/settings.local.json")) && DetectMode(d.s.Root) != "copy" {
+		n++ // the plugin's own hooks.json
+		where = append(where, "the plugin")
+	}
+	for _, f := range []string{".claude/settings.json", ".claude/settings.local.json"} {
+		if b, err := os.ReadFile(d.s.abs(f)); err == nil && bytes.Contains(b, []byte(cmd)) {
+			n++
+			where = append(where, f)
+		}
+	}
+	home := d.getenv("HOME")
+	if home == "" {
+		home = d.getenv("USERPROFILE")
+	}
+	if home != "" {
+		if b, err := os.ReadFile(filepath.Join(home, ".claude", "settings.json")); err == nil && bytes.Contains(b, []byte(cmd)) {
+			n++
+			where = append(where, "~/.claude/settings.json")
+		}
+	}
+	if n > 1 {
+		d.warn("SubagentStop is wired %d times (%s): its guards run twice; keep one registration", n, strings.Join(where, ", "))
 	}
 }
 

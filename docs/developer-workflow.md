@@ -401,7 +401,7 @@ indirectly in the ledgers. Run these from your repo; `$S` below stands for `sdki
 $ sdkit sdd status
 task=rate-limit risk=medium phase=green
 $ sdkit sdd advance verified
-sdd: medium risk needs an independent verifier PASS (current: none). Run the verifier agent on a clean context; its verdict is recorded automatically.
+sdd: medium risk needs an independent verifier PASS (current: none). Run the verifier agent on a clean context; its verdict is recorded automatically. No verifier verdict reached sdkit: check that the SubagentStop hook is wired once (sdkit doctor) and that the agent ended with a verdict block.
 $ sdkit sdd evidence
 verifier           missing    verdict=-     trust=-            run=-
 reviewer           missing    verdict=-     trust=-            run=-
@@ -742,7 +742,7 @@ If the verifier had returned `BLOCK` twice, step 8b would have stopped with a su
 | Workflow will not start | no risk rubric in `project.md`; `doctor` FAIL | `sdkit doctor`, fill `project.md` |
 | `Phase 'proposed' is test-first ...` | editing production code before RED | write the failing test, `advance red --test-cmd ...` |
 | `advance proposed` refuses | no `Definition of Done` section with a list item | add `- D1: ... \| Verified by: ...` lines |
-| `advance verified`: `needs an independent verifier PASS` | no verdict for this diff | run the verifier; `sdkit sdd evidence` |
+| `advance verified`: `needs an independent verifier PASS` | no verdict for this diff. The message says whether a verdict reached sdkit and why it was refused | run the verifier; `sdkit sdd evidence`. "No verifier verdict reached sdkit": the verifier ended without a readable answer or `SubagentStop` is wired twice (`sdkit doctor` warns) |
 | Push/PR denied | not `verified`, or diff changed after verification | re-verify |
 | `sdkit run-role` exit 7 / 8 / 3 | reuse / declined / budget | [section 9](#9-routing-and-cost-controls) |
 | Report shows `N/A` usage | `USAGE_LOG` off, host reports no tokens, or no usage rows for the task | `sdkit usage report <slug>` |

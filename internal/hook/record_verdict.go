@@ -23,13 +23,33 @@ func roleOf(agent string) string {
 	return strings.TrimSuffix(agent, "-deep")
 }
 
-// lastText is the answer of the stopping agent: last_assistant_message, else the last text the
-// agent wrote in its transcript.
-func lastText(in *Input) string {
-	if m := in.Str("last_assistant_message"); m != "" {
-		return m
+// metaAgentType is the agent type the host writes beside a subagent transcript (agent-<id>.meta.json), "" when absent.
+func metaAgentType(transcript string) string {
+	b, err := os.ReadFile(strings.TrimSuffix(transcript, ".jsonl") + ".meta.json")
+	if err != nil {
+		return ""
 	}
-	f, err := os.Open(first(in.Str("agent_transcript_path"), in.Str("transcript_path")))
+	var m struct {
+		AgentType string `json:"agentType"`
+	}
+	_ = json.Unmarshal(b, &m)
+	return m.AgentType
+}
+
+// agentType is the stopping agent's type: the hook input, else the host's meta file (some hosts leave agent_type empty).
+func agentType(in *Input) string {
+	if t := first(in.Str("agent_type"), in.Str("subagent_type")); t != "" {
+		return t
+	}
+	return metaAgentType(in.Str("agent_transcript_path"))
+}
+
+// handback is the tool a background subagent ends its turn with: the answer is its "message" input, not a text part.
+const handback = "SubagentHandback"
+
+// transcriptText is the last answer the agent wrote in its transcript: a text part, or the message of a SubagentHandback call.
+func transcriptText(path string) string {
+	f, err := os.Open(path)
 	if err != nil {
 		return ""
 	}
@@ -47,25 +67,53 @@ func lastText(in *Input) string {
 		if json.Unmarshal(sc.Bytes(), &l) != nil || l.Type != "assistant" {
 			continue
 		}
-		var parts []struct{ Type, Text string }
+		var parts []struct {
+			Type, Text, Name string
+			Input            struct{ Message string }
+		}
 		if json.Unmarshal(l.Message.Content, &parts) != nil {
 			continue
 		}
 		for _, p := range parts {
-			if p.Type == "text" {
+			switch {
+			case p.Type == "text" && p.Text != "":
 				last = p.Text
+			case p.Type == "tool_use" && p.Name == handback && p.Input.Message != "":
+				last = p.Input.Message
 			}
 		}
 	}
 	return last
 }
 
+func hasVerdict(s string) bool { return strings.Contains(strings.ToUpper(s), "VERDICT") }
+
+// lastText is the answer of the stopping agent: last_assistant_message when it carries a verdict, else the last answer in
+// the agent's transcript (a background agent ends with a handback call and the host may leave last_assistant_message empty
+// or short), else whatever last_assistant_message holds.
+func lastText(in *Input) string {
+	m := in.Str("last_assistant_message")
+	if hasVerdict(m) {
+		return m
+	}
+	if t := transcriptText(first(in.Str("agent_transcript_path"), in.Str("transcript_path"))); t != "" {
+		return t
+	}
+	return m
+}
+
 // recordVerdict records the verdict of a verifier, reviewer or security-auditor against the diff as
 // it is now, with the host's agent_id as the run id (only a registered run counts). It never blocks.
 func recordVerdict(in *Input) Decision {
-	role := roleOf(first(in.Str("agent_type"), in.Str("subagent_type")))
+	role := roleOf(agentType(in))
 	switch role {
 	case "verifier", "reviewer", "security-auditor":
+	case "":
+		// No agent type from the host: an answer that looks like a verdict must not vanish without a trace.
+		if hasVerdict(in.Str("last_assistant_message")) || hasVerdict(transcriptText(in.Str("agent_transcript_path"))) {
+			return Decision{Message: "a verdict-like answer from an agent of unknown type was NOT recorded (the host gave no agent_type). Run the verifier again."}
+		}
+		return Decision{}
 	default:
 		return Decision{}
 	}
@@ -77,7 +125,10 @@ func recordVerdict(in *Input) Decision {
 		if _, err := os.Stat(statePath); id != "" && err == nil {
 			e.SpawnClose([]string{"--role", role, "--source", "hook"})
 		}
-		return Decision{}
+		if setting(in, "TELEMETRY") == "1" {
+			sdd.Tel.Emit("failure", "category", "verdict-malformed", "reason", "no-result", "role", role, "source", "verifier")
+		}
+		return Decision{Message: fmt.Sprintf("%s verdict NOT recorded: no answer text was found (no text and no handback message). Run the %s again.", role, role)}
 	}
 	o := verdict.Options{Role: role, NoNormalize: os.Getenv("PARSE_NORMALIZE") == "0"}
 	var st struct {

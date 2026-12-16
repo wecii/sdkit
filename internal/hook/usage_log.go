@@ -51,12 +51,8 @@ func usageLog(event string) Guard {
 			role = role[i+1:]
 		}
 		if role == "" && sub {
-			if b, err := os.ReadFile(strings.TrimSuffix(transcript, ".jsonl") + ".meta.json"); err == nil {
-				var m struct {
-					AgentType string `json:"agentType"`
-				}
-				_ = json.Unmarshal(b, &m)
-				role = m.AgentType[strings.LastIndex(m.AgentType, ":")+1:]
+			if t := metaAgentType(transcript); t != "" {
+				role = t[strings.LastIndex(t, ":")+1:]
 			}
 		}
 		if role == "" {
@@ -105,7 +101,7 @@ func usageLog(event string) Guard {
 		if session == "" {
 			session = t.Session
 		}
-		if tel {
+		if tel && !(sub && id != "" && spanLogged(filepath.Join(e.P.Dir(), "work", slug, "events.jsonl"), id)) { // the hook can be wired twice
 			tc, dur := transcriptStats(transcript)
 			f := []string{"role", role, "host", "claude", "model", t.Model, "in", itoa(t.In), "out", itoa(t.Out), "cache-read", itoa(t.CacheRead), "cache-write", itoa(t.CacheWrite),
 				"tool-calls", itoa(tc), "q", "tokens=actual", "q", "tool_calls=actual", "q", "duration=estimated", "source", event}
@@ -140,6 +136,20 @@ func kfmt(n int) string {
 	return itoa(n)
 }
 
+// spanLogged: an agent.end for this span is already in the events file (a second wiring of the same hook ran first).
+func spanLogged(events, span string) bool {
+	b, err := os.ReadFile(events)
+	if err != nil {
+		return false
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.Contains(l, `"type":"agent.end"`) && strings.Contains(l, `"span":"`+span+`"`) {
+			return true
+		}
+	}
+	return false
+}
+
 // transcriptStats counts the distinct tool calls and the span between the first and last timestamp in ms (-1 when it cannot be told).
 func transcriptStats(path string) (calls, durMs int) {
 	f, err := os.Open(path)
@@ -158,6 +168,10 @@ func transcriptStats(path string) (calls, durMs int) {
 			Message         struct{ Content json.RawMessage }
 		}
 		if json.Unmarshal(sc.Bytes(), &l) != nil {
+			continue
+		}
+		// Only the conversation's own lines: attachment, hook and bookkeeping lines can carry far-off times (a 16 h "duration").
+		if l.Type != "user" && l.Type != "assistant" {
 			continue
 		}
 		if ts, err := time.Parse(time.RFC3339, l.Timestamp); err == nil {

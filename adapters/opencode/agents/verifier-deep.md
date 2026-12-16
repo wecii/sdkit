@@ -72,6 +72,7 @@ VERDICT: PASS|BLOCK
 ```
 
 `VERDICT: BLOCK` if any DoD item is `FAIL` or any finding is `CONFIRMED`. `PLAUSIBLE` findings never block.
+- FINDINGS holds only `- CONFIRMED|PLAUSIBLE | ...` bullets, one per finding, or the single line `NO FINDINGS` when there are none. Put no notes, checks or summary bullets in it or anywhere else in the block: a bullet without `CONFIRMED|PLAUSIBLE` makes the whole verdict MALFORMED and it is not recorded.
 - Keep the answer to at most 15 lines plus your structured block. If the handoff has an `OUT:` path and your role may write files, put the long form there and name the path; read-only roles never write it (the orchestrator stores their answer, `sdkit run-role --out`).
 
 Project addendum: if `<project-dir>/roles.d/verifier.md` exists, read it too and follow it. It adds project-specific context and rules for this role and never relaxes anything above.

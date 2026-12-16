@@ -27,3 +27,32 @@ func TestDoctorOpenSpecOnlyForAnalyst(t *testing.T) {
 		}
 	}
 }
+
+// SubagentStop wired in the plugin and again in a settings file runs every guard twice.
+func TestDoctorSubagentStopWiredOnce(t *testing.T) {
+	const wired = `{"hooks":{"SubagentStop":[{"hooks":[{"type":"command","command":"sdkit hook SubagentStop"}]}]}}`
+	for _, c := range []struct {
+		name, project, user string
+		want                bool
+	}{
+		{"plugin only", `{}`, ``, false},
+		{"plugin and user settings", `{}`, wired, true},
+		{"plugin and project settings", wired, ``, true},
+	} {
+		d, home, out := t.TempDir(), t.TempDir(), &bytes.Buffer{}
+		put(d+"/.sdkit/sdkit.env", nil, 0o644)
+		put(d+"/.claude/settings.json", []byte(c.project), 0o644)
+		if c.user != "" {
+			put(home+"/.claude/settings.json", []byte(c.user), 0o644)
+		}
+		Doctor(d, func() *Setup { s := New(d); s.Out = out; return s }(), func(k string) string {
+			if k == "HOME" {
+				return home
+			}
+			return ""
+		})
+		if got := strings.Contains(out.String(), "SubagentStop is wired"); got != c.want {
+			t.Errorf("%s: warned = %v, want %v\n%s", c.name, got, c.want, out)
+		}
+	}
+}

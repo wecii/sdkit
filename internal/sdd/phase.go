@@ -452,7 +452,7 @@ func (e *Env) advance(t *Task, target, testCmd string) *Refusal {
 				if res == "" {
 					res = "none"
 				}
-				return rej("no-verdict", "%s needs an independent verifier PASS (current: %s). Run the verifier agent on a clean context; its verdict is recorded automatically.", why, res)
+				return rej("no-verdict", "%s needs an independent verifier PASS (current: %s). Run the verifier agent on a clean context; its verdict is recorded automatically.%s", why, res, verdictHint(t))
 			}
 			if t.Verdict.Fingerprint != fp {
 				return rej("stale-verdict", "the diff changed after the verifier ran. Run the verifier again on the current diff.")
@@ -540,4 +540,18 @@ func (e *Env) retryHint(t *Task) string {
 		return "The one automatic retry is already spent: stop and ask the user."
 	}
 	return "Implementation bug: one retry (state.sh <slug> retry <task>), then the verifier again. Spec gap: back to the plan gate and tell the user."
+}
+
+// verdictHint says what became of the last verdict attempt, so "none" is not the end of the story: a refused record names its
+// reason; no attempt at all means the SubagentStop hook never reached sdkit with a verdict.
+func verdictHint(t *Task) string {
+	for i := len(t.EvidenceLog) - 1; i >= 0; i-- {
+		if l := t.EvidenceLog[i]; l.Role == "verifier" {
+			if l.Accepted {
+				return ""
+			}
+			return fmt.Sprintf(" The last verifier verdict was refused (%s).", l.Reason)
+		}
+	}
+	return " No verifier verdict reached sdkit: check that the SubagentStop hook is wired once (sdkit doctor) and that the agent ended with a verdict block."
 }
