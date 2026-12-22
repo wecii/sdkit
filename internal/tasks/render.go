@@ -25,6 +25,7 @@ type Contract struct {
 // Upsert is the rendered task: the contract plus the Jira summary and description.
 type Upsert struct {
 	Contract
+	Priority    string `json:"priority,omitempty"` // outside the contract block: it only sets a Jira label
 	Summary     string `json:"summary"`
 	Description string `json:"description"`
 }
@@ -64,6 +65,7 @@ func (d *Doc) RenderWith(ref string, keys map[string]string, sp *SpecText, lang 
 	} else if u.Description, err = d.describe(*t, keys, sp, lang); err != nil {
 		return u, true, err
 	}
+	u.Priority = t.Priority
 	if p, _ := d.Parent.(string); p != "" {
 		u.Parent = p
 	}

@@ -84,6 +84,7 @@ sdkit telemetry archive <slug>         # before closeout: move the events under 
 sdkit contract issue F | check-result F --id I --role R --record   # agent contract (CONTRACTS=1): validate the handoff / the answer (0 done, 1 partial|blocked|failed, 2 invalid; 0 does NOT mean "verified")
 sdkit sdd start <slug> --risk R --profile small|standard|high-assurance --proposal P   # profile (default standard)
 sdkit sdd transitions | policy [--json]   # valid phase transitions and entries | rules in force for the task (sdkit workflow)
+sdkit sdd specs-sync                       # spec-driven-dev start: pull the newest commit of the SPECS_DIR submodule (no-op otherwise)
 sdkit sdd evidence [--json]            # high risk: state of the verifier/reviewer/security-auditor evidence (valid|stale|untrusted|...)
 sdkit contract pending | status      # unanswered handoffs | all ids of the task
 sdkit memory candidates <slug>       # memory candidates at closeout (MEMORY=1); search | stale | add | promote

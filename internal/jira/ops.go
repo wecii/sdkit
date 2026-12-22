@@ -1,6 +1,7 @@
 package jira
 
 import (
+	"github.com/wecii/sdkit/internal/tasks"
 	"os"
 	"regexp"
 	"strings"
@@ -106,6 +107,9 @@ func (c *Config) Upsert(ext, in string, warn func(string)) (key, action string, 
 	labels, typ := []string{lbl, "sdkit"}, c.SubtaskType
 	if a, _ := t["area"].(string); a != "" {
 		labels = append(labels, "sdkit-area-"+a)
+	}
+	if p, _ := t["priority"].(string); tasks.ValidPriority(p) {
+		labels = append(labels, "sdkit-priority-"+p)
 	}
 	if g, _ := t["group"].(bool); g {
 		typ, labels = c.TaskType, append(labels, "sdkit-group")

@@ -28,6 +28,7 @@ type Task struct {
 	BlockedBy  []string `json:"blockedBy"` // gates (open questions) the task waits for; shown as "Blocked: ..." in its summary
 	Steps      []string `json:"steps"`     // ids of the tasks.md lines this task does; their text is read from the spec at the SHA
 	Include    []string `json:"include"`   // optional description sections: acs, after, source (default none)
+	Priority   string   `json:"priority"`  // high|medium|low, set when the plan is drafted; read by nothing else
 	ExternalID string   `json:"-"`
 	Key        string   `json:"-"`
 }

@@ -402,7 +402,7 @@ Read the result with `sdkit usage report <task>` for tokens, cache hit rate and 
 | Git hooks | `.githooks/`, every tool | the same gate at commit and push time |
 | CI | `sdkit init --ci ...` | a PR whose code change has no committed attestation for exactly that diff; medium/high also need a verifier PASS. The job installs the `sdkit` release pinned on the **base branch** and runs `sdkit sdd ci-check`, so a PR cannot edit the check that judges it |
 
-`SDD_MODE` in `sdkit.env`: `strict` (default) denies, `guided` asks or warns, `off` disables. Git hooks can be skipped with `--no-verify`; CI cannot, so mark the CI check as required. Details: [docs/guide.md](docs/guide.md).
+`SDD_MODE` in `sdkit.env`: `strict` (default) and `guided` make the phase and push hooks **ask** (the host prompt has the last word; the git hooks and CI still reject), `off` disables. Git hooks can be skipped with `--no-verify`; CI cannot, so mark the CI check as required. Details: [docs/guide.md](docs/guide.md).
 
 ---
 

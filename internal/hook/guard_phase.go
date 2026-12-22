@@ -7,7 +7,8 @@ func init() {
 }
 
 // guardPhase lets code change only in the phase that allows it (the rule is sdd.Env.Gate).
-// SDD_MODE: strict denies, guided asks, off disables.
+// A hook may refuse, but the last word is the user's: a refusal is always an ask (the host's permission prompt), never a
+// hard deny. SDD_MODE=off disables the guard.
 func guardPhase(in *Input) Decision {
 	if in.Path == "" {
 		return Decision{}
@@ -22,11 +23,8 @@ func guardPhase(in *Input) Decision {
 }
 
 func refusal(ok bool, why, mode string) Decision {
-	switch {
-	case ok:
+	if ok {
 		return Decision{}
-	case mode == "strict":
-		return Decision{Kind: Deny, Reason: why}
 	}
 	return Decision{Kind: Ask, Reason: why}
 }

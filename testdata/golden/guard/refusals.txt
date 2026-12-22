@@ -8,23 +8,23 @@ guard: 'infra' is under protected path 'infra' (see .sdkit/project.md). Re-run w
 guard: Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill. (SDD_SKIP=1 bypasses once)
 guard: push to protected branch 'main' needs approval. Re-run with ALLOW_PROTECTED_PUSH=1.
 $ git push o f
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ env git push
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ command git push
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ nohup git push &
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ A=1 git push
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ x; git -C . push
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ ok && /usr/bin/git push
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ (git push)
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ gh api r/pulls -f a=b
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Pushing or opening a PR outside a spec-driven task. Start one with the spec-driven-dev skill."}}
 $ git push --no-verify
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Skipping the git hooks (--no-verify, core.hooksPath, SDD_SKIP, GUARD_SKIP_VERIFY) is the user's call, not the agent's."}}
 $ bash .sdkit/scripts/sdd.sh _spawn a

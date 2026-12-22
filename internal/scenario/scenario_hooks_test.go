@@ -15,14 +15,14 @@ func TestScenarioC(t *testing.T) {
 		code                 int
 		out                  string
 	}{
-		{"claude deny", repo, "claude", pre("Write", "file_path", "src/a.go"), 0, `"permissionDecision":"deny"`},
+		{"claude phase ask", repo, "claude", pre("Write", "file_path", "src/a.go"), 0, `"permissionDecision":"ask"`},
 		{"claude allow", repo, "claude", pre("Write", "file_path", "docs/a.md"), 0, ""},
 		{"claude ask", guided, "claude", pre("Edit", "file_path", "src/a.go"), 0, `"permissionDecision":"ask"`},
 		{"claude secret", repo, "claude", pre("Read", "file_path", ".env"), 0, `"permissionDecision":"deny"`},
-		{"claude push", repo, "claude", pre("Bash", "command", "git push"), 0, `"permissionDecision":"deny"`},
-		{"opencode deny", repo, "opencode", pre("Edit", "file_path", "src/a.go"), 0, `"permissionDecision":"deny"`},
+		{"claude push", repo, "claude", pre("Bash", "command", "git push"), 0, `"permissionDecision":"ask"`},
+		{"opencode phase ask", repo, "opencode", pre("Edit", "file_path", "src/a.go"), 0, `"permissionDecision":"ask"`},
 		{"cursor deny", repo, "cursor", pre("Write", "file_path", "src/a.go"), 0, `"permission":"deny"`},
-		{"cursor shell", repo, "cursor", `{"hook_event_name":"beforeShellExecution","command":"git push"}`, 0, `"permission":"deny"`},
+		{"cursor shell", repo, "cursor", `{"hook_event_name":"beforeShellExecution","command":"git push"}`, 0, `"permission":"ask"`},
 		{"cursor ask", guided, "cursor", `{"hook_event_name":"beforeShellExecution","command":"git push"}`, 0, `"permission":"ask"`},
 		{"cursor allow", repo, "cursor", pre("Write", "file_path", "docs/a.md"), 0, ""},
 		{"gemini deny", repo, "gemini", pre("write_file", "file_path", "src/a.go"), 2, ""},

@@ -31,6 +31,8 @@ This skill contains no project facts. Before step 0, read:
 | `<project-dir>/memory/INDEX.md` | only when `MEMORY=1`: durable project facts, one line each; open an entry when relevant (`references/memory.md`) |
 | `<project-dir>/rules/*.md` | language and style conventions (branch naming, commits, tests) |
 
+Right after reading them, run `sdkit sdd specs-sync` once per run of this skill: when `SPECS_DIR` (default `specs/`) exists and is a git submodule it pulls its newest commit, otherwise it does nothing. It never blocks; if it reports that it could not update, say so to the user and go on with the checked-out specs.
+
 If `project.md` has no risk rubric, stop and ask the user to define one; never invent criteria. Throughout this document:
 - `<verify>` is `VERIFY_CMD` from `sdkit.env`, or when empty `sdkit verify`. Run it as `sdkit capped -- <verify>`; the summary line and failures are what matter.
 - `<diff-base>` is the output of `DIFF_BASE_CMD`, or when empty `sdkit base`.
@@ -74,7 +76,7 @@ Branch per `rules/git.md` and the "Release flow" section of `project.md`: `git f
 
 **Testability check before the first test** (`rules/test-first.md`). If the code under test cannot be exercised without real infrastructure (for example a handler takes a concrete, unmockable client), stop before writing throwaway tests, name exactly what blocks it, and give the user 2-3 options with the host's question tool (add a small interface scoped to the call site / skip automated coverage and record the gap / add integration-test infrastructure). Only then proceed; update the DoD item's Verified-by if coverage changes.
 
-Delegation: before the first spawn read `references/delegation.md` (spawn or not, result size, budgets, cache, keeping this session thin). Tests to `test-writer`, code to `developer`, pipeline/infra files to `devsecops`, each with a handoff brief (with `CONTRACTS=1` also the contract lines and the result line: `references/contract.md`; a valid contract is never a verification). Only a change of one file plus its test, at `low` risk, is yours to write in this session. Run tests, builds and linters through `sdkit capped -- <command>`: the log stays in a file, the conversation gets the failures and the tail. To run independent tasks at the same time follow `references/parallel.md` (`sdkit plan waves` for waves, `sdkit worktree` for isolation); otherwise run tasks in order.
+Delegation: before the first spawn read `references/delegation.md` (spawn or not, result size, budgets, cache, keeping this session thin). Tests to `test-writer`, code to `developer`, pipeline/infra files to `devsecops`, each with a handoff brief (with `CONTRACTS=1` also the contract lines and the result line: `references/contract.md`; a valid contract is never a verification). Only a change of one file plus its test, at `low` risk, is yours to write in this session. Run tests, builds and linters through `sdkit capped -- <command>`: the log stays in a file, the conversation gets the failures and the tail. To run independent tasks at the same time follow `references/parallel.md` (`sdkit plan waves` for waves; everything stays in the main checkout); otherwise run tasks in order.
 
 ### `low` risk
 1. Test(s) from the DoD. `<sdd> advance red --test-cmd "<command running them>"` runs it and refuses unless it FAILS; check the log for the right reason (not a compile error). Production code is editable only after this.
@@ -120,7 +122,7 @@ Per `rules/git.md` and the PR tooling in `project.md`: commit in the conventiona
 
 ## 8. Closeout
 
-After merge, `<sdd> advance done` (closes the gate and clears `.frozen`). Specs are never folded or archived from this side (the analyst side owns them). If `MEMORY=1`, first promote what the task learned (`references/memory.md`: candidates from `notes.md`, the user picks). With `TELEMETRY=1`, run `sdkit telemetry archive <slug>` first. Then delete `<project-dir>/work/<slug>/` (it holds `state.json`) and remove task worktrees (`sdkit worktree clean`).
+After merge, `<sdd> advance done` (closes the gate and clears `.frozen`). Specs are never folded or archived from this side (the analyst side owns them). If `MEMORY=1`, first promote what the task learned (`references/memory.md`: candidates from `notes.md`, the user picks). With `TELEMETRY=1`, run `sdkit telemetry archive <slug>` first. Then delete `<project-dir>/work/<slug>/` (it holds `state.json`).
 
 ## Guardrails
 
