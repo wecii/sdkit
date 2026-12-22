@@ -6,7 +6,7 @@
 
 **Make your coding agent follow a real engineering process, enforced by code instead of left to its good intentions.**
 
-![Version 3.3.0](https://img.shields.io/badge/version-3.3.0-blue)
+![Version 3.3.1](https://img.shields.io/badge/version-3.3.1-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-informational)
 ![Codex](https://img.shields.io/badge/Codex-supported-informational)
@@ -461,7 +461,6 @@ Configured in `.sdkit/sdkit.local.env`. Cost, budget, routing and telemetry feat
 | **Memory** (`MEMORY=1`, on) | Durable facts and decisions in `.sdkit/memory/`, one index line each, shared through git | [guide §19](docs/guide.md) |
 | **Workflow profiles** | `sdkit sdd start --profile small\|standard\|high-assurance`: process weight, separate from risk. A profile never removes a gate | [design-workflow.md](docs/design-workflow.md), [design-evidence.md](docs/design-evidence.md) |
 | **Agent contracts** (`CONTRACTS=1`) | Checked handoff and result lines between orchestrator and roles | [design-contracts.md](docs/design-contracts.md) |
-| **Benchmarks** | The 1.x harness (`attic/bench/`) simulates workflows for free; it is kept as is, unmaintained and not part of the build | [design-benchmark.md](docs/design-benchmark.md) |
 
 ## ⌨️ The `sdkit` Command
 
@@ -472,8 +471,8 @@ Configured in `.sdkit/sdkit.local.env`. Cost, budget, routing and telemetry feat
 | `sdkit sync [--check] [dir]` | Refresh the kit's files; `--check` only reports drift |
 | `sdkit upgrade [dir]` | Bring a repo to the installed kit version |
 | `sdkit report task\|session\|latest\|history` | The Value Report |
-| `sdkit version`, `sdkit where` | Version, and where the kit lives |
-| `sdkit sdd`, `state`, `workflow`, `verify`, `verdict`, `dod`, `plan`, `pr`, `worktree` | The phase machine and what the skills call: phase gate, task state, verification, verdict parsing, plan checks, PRs, parallel worktrees |
+| `sdkit version` | Version |
+| `sdkit sdd`, `state`, `workflow`, `verify`, `verdict`, `dod`, `plan`, `pr` | The phase machine and what the skills call: phase gate, task state, verification, verdict parsing, plan checks, PRs, parallel worktrees |
 | `sdkit spec`, `review`, `jira`, `tasks`, `prespec` | Specs, spec review, Jira, task lists (analyst and developer environments) |
 | `sdkit run-role`, `route`, `dispatch`, `contract`, `adapter`, `recover` | Run a role as its own process, routing, parallel dispatch, handoff contracts, host adapters, crash recovery |
 | `sdkit scan secrets` | Find credential-shaped strings in the tree, the staged change or the git history; accepted findings live in `secret-baseline.json` |
@@ -481,7 +480,7 @@ Configured in `.sdkit/sdkit.local.env`. Cost, budget, routing and telemetry feat
 | `sdkit hook`, `guard` | Called by the hosts and git hooks, not by hand |
 | `sdkit dev adapters`, `sdkit dev scan` | Maintainers: regenerate the role files, check the tree is safe to publish |
 
-46 subcommands in all (`sdkit help`); the one-line usage of each is `sdkit <command>` with no arguments, the full list is in [docs/guide.md](docs/guide.md) §9.
+43 subcommands in all (`sdkit help`); the one-line usage of each is `sdkit <command>` with no arguments, the full list is in [docs/guide.md](docs/guide.md) §9.
 
 ---
 
