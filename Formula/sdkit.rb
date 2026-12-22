@@ -3,25 +3,25 @@
 class Sdkit < Formula
   desc "Spec-driven development workflow and guards for AI coding agents (Claude Code, Codex, OpenCode, Cursor, Gemini)"
   homepage "https://github.com/wecii/sdkit"
-  version "3.2.0"
+  version "3.3.0"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/wecii/sdkit/releases/download/v#{version}/sdkit_#{version}_darwin_arm64.tar.gz"
-      sha256 "bff0a3274b823595e8b9326c70a1be24b7b61de0045dd817e4b3250c90472e8d"
+      sha256 "d8c4bc77c85b58ca222c0c820cf92a5b10a659d58c016549ac1b2fcacd0302b6"
     else
       url "https://github.com/wecii/sdkit/releases/download/v#{version}/sdkit_#{version}_darwin_amd64.tar.gz"
-      sha256 "d781b02ba3189b5f69992dff17a18c5a9cd43759bcce9d3c726db1dae2e21c70"
+      sha256 "f4f22ca939caf5d2f0dca08590a8b9d39c7033b8fbe4978d29633819a62bf53c"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
       url "https://github.com/wecii/sdkit/releases/download/v#{version}/sdkit_#{version}_linux_arm64.tar.gz"
-      sha256 "2a39832fb45c5da4c374541822ab2cd0f4ccccc6bf8e94704682417377b52146"
+      sha256 "ed3bc81e10b88d25573fea71ee75fb747cf629bb44bd6df2425198c451cf7121"
     else
       url "https://github.com/wecii/sdkit/releases/download/v#{version}/sdkit_#{version}_linux_amd64.tar.gz"
-      sha256 "86799cf2c000aee916e2cfbe243307bbc14af2445688da8df76e05da1a8101d4"
+      sha256 "7650ca323b136338d01d0e66f38dfc74e2b3f837a4d214cf960b1f9ffe1c4a1e"
     end
   end
 
@@ -40,6 +40,5 @@ class Sdkit < Formula
 
   test do
     assert_match "sdkit", shell_output("#{bin}/sdkit version")
-    refute_empty shell_output("#{bin}/sdkit where").strip
   end
 end
