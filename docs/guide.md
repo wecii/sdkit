@@ -204,7 +204,7 @@ Conventional commit, branch push, and **the skill opens the PR itself** (leaves 
 test it, verification result. The target branch is in `project.md`. Post-merge steps are passed on to the user; the skill does not run them.
 
 ### Step 8: Closeout
-After merge `<project-dir>/work/<slug>/` is deleted and the task worktrees are cleaned up.
+After merge `<project-dir>/work/<slug>/` is deleted.
 
 ### Resuming (resume)
 State is kept in a file: `sdkit state <slug> show` → `<project-dir>/work/<slug>/state.json` (step, risk, branch, task states, retries, verdict; personal, not in git).
@@ -237,7 +237,7 @@ The decision is made in one place, `sdkit sdd gate`; Claude hooks, the Cursor/Ge
 `guard-pr` (push/PR gate, rejects editing the state file by hand), `record-verdict` (when the verifier finishes, records the `VERDICT` line with the current diff
 fingerprint; the implementing session's claim does not count, and any later edit makes the verdict stale).
 
-`SDD_MODE` (`sdkit.env`): `strict` rejects (**default**, also strict if empty), `guided` asks in the hook / warns in the git hook, `off` disables. Test file patterns are changed with `SDD_TEST_GLOBS`,
+`SDD_MODE` (`sdkit.env`): `strict` (**default**, also strict if empty) rejects in the git hook and CI, but the tool-call hooks (`guard-phase`, the push gate of `guard-pr`) only **ask**: the host's permission prompt decides; `guided` asks in the hook / warns in the git hook, `off` disables. Test file patterns are changed with `SDD_TEST_GLOBS`,
 always-free paths with `SDD_FREE_GLOBS`. 
 
 **Server-side gate (CI).** The phase state is git-ignored, so CI cannot see it. That is why `advance verified` writes `<project-dir>/attestations/<task>.json`
@@ -389,7 +389,7 @@ Hooks are originally **specific to Claude Code**. Gemini and Cursor call the sam
 | `guard-budget` | PreToolUse: Agent | **ask** (strict) / warning (guided) | Counts every subagent spawn (`sdkit state spawn`) and checks the task token budget (`sdkit usage budget`); asks when the limit is exceeded (section 18) | `MAX_SPAWNS`, `TOKEN_BUDGET_TASK` | If both are empty, `SDD_MODE=off`, or there is no active task |
 | `guard-noisy` | PreToolUse: Bash | **ask** | Asks to run a command that matches `NOISY_CMD_PATTERNS` through `sdkit capped`, so a long log does not stay in the session (a cost nudge, not a safety gate). Passes wrapped, piped-to-`tail`/`head`/`grep`, redirected and subagent calls | `NOISY_CMD_PATTERNS` | If empty or `SDD_MODE=off` |
 | `result-size` | SubagentStop | none | Warns (does not block) if the role's last answer is longer than `SUBAGENT_RESULT_MAX_LINES` lines | `SUBAGENT_RESULT_MAX_LINES` | If empty |
-| `guard-phase` | PreToolUse: Edit, Write | **deny** / **ask** | The phase gate at tool-call time: no code edit before a proposal and a failing test, none after verification (`sdkit sdd gate edit`, section 4) | `SDD_MODE` | `SDD_MODE=off`, or the repo has no `sdkit.env` |
+| `guard-phase` | PreToolUse: Edit, Write | **ask** | The phase gate at tool-call time: no code edit before a proposal and a failing test, none after verification (`sdkit sdd gate edit`, section 4) | `SDD_MODE` | `SDD_MODE=off`, or the repo has no `sdkit.env` |
 | `guard-pr` | PreToolUse: Bash | **deny** | The push/PR gate (`sdkit sdd gate push`): no push or PR before `verified`; refuses hand-edited state and a hand-recorded verdict (section 4) | `SDD_MODE` | `SDD_MODE=off`, or the repo has no `sdkit.env` |
 | `record-verdict` | SubagentStop | none | Validates the verifier's answer with `sdkit verdict --record` and records it against the current diff | | Silent if there is no active task or the role is not an evidence role |
 | `session-memory` | SessionStart | info | Injects the project memory index, one line per entry (section 19) | `MEMORY` | If `MEMORY` is not `1` |
@@ -949,7 +949,7 @@ wave 3: T4(test-writer)      # write path overlaps with T2, moved later
 Safe parallel pairs: `test-writer ‖ developer` (if the test and interface are fixed in the plan; the developer cannot change the test) · two `developer`s with disjoint `writes:` · `developer ‖ devsecops` ·
 `verifier ‖ reviewer ‖ security-auditor` (`high`, all read-only, none sees another's output) · `analyst ‖ scout` at intake. **Never:** `verifier` with the implementer, two writers on the same file, work that depends on an unmerged result.
 
-Isolation **belongs to the kit**, it does not depend on the host's native worktree feature (so it works the same on every host): every writing task runs in its own worktree (`sdkit worktree add T3`), its path is taken with `sdkit worktree path T3` and written into the handoff as `WORKTREE:`, and the role reads/writes only under that path; if the host cannot pin the role to a directory, `sdkit run-role --cwd` is used. The orchestrator merges wave by wave: `sdkit worktree merge T3 tasks.md` first checks with `sdkit plan writes` whether the task went outside its `writes:` set (if it did, it does not merge), then merges; after every merge it runs `verify --fast` and only then moves on to the next wave.
+Parallel tasks run in the main checkout, never in a worktree of their own: tasks of one wave have disjoint `writes:` sets, so they do not collide, and `sdkit dispatch claim` refuses an overlapping one. After each wave the orchestrator runs `sdkit plan writes` (a task outside its `writes:` set is a plan error), then `verify --fast`, and only then starts the next wave. Set `PARALLEL=off` to run one task at a time. `sdkit worktree` stays for people who want a separate checkout; the workflow never asks for it.
 At `high` risk reviewer and security-auditor start in the same message as the verifier (plus host skills if `EXTRA_REVIEW_SKILLS` is set). A merge conflict means the write sets were wrong: stop, tell the user, fix the plan. At most `MAX_PARALLEL` (default 3) subagents at the same time: `sdkit plan waves` splits a larger wave, and tasks that do not fit move to the next wave.
 
 ---

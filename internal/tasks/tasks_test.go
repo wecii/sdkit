@@ -178,6 +178,11 @@ func TestOutline(t *testing.T) {
 			t.Errorf("%s: %+v", c.ref, o)
 		}
 	}
+	for ref, want := range map[string]string{"G1-ui": "high", "G1-backend": "high", "G1-frontend": "medium", "G1-qa": "low", "G2-backend": "low", "G1": "high", "G2": "low"} {
+		if by[ref].Priority != want {
+			t.Errorf("priority of %s = %q, want %q", ref, by[ref].Priority, want)
+		}
+	}
 	if _, ok := by["G3"]; ok || len(got) != 7 {
 		t.Errorf("the base outline leaves a change's tasks out: %d tasks", len(got))
 	}

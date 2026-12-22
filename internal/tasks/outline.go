@@ -24,6 +24,7 @@ type OutTask struct {
 	Risk      *string  `json:"risk,omitempty"`
 	ACs       []string `json:"acceptanceCriteria"`
 	DependsOn []string `json:"dependsOn"`
+	Priority  string   `json:"priority,omitempty"`
 }
 
 // Outline derives the group tasks and role subtasks from the role structure of tasks.md: a feature is a group task, each of its
@@ -96,6 +97,10 @@ func Outline(d *lint.TasksDoc, changes []string) []OutTask {
 			s.ACs, s.DependsOn = nonNil(s.ACs), nonNil(s.DependsOn)
 			out = append(out, s)
 		}
+	}
+	p := prioritize(out)
+	for i := range out {
+		out[i].Priority = p[out[i].Ref]
 	}
 	return out
 }

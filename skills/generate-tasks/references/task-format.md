@@ -21,6 +21,10 @@
 - AC ids are the spec's own (`AC-<n>`); never rename them. Every AC maps to at least one task; a task without an AC is an orphan and is rejected.
 - Required by the contract: externalId, specId, specVersion, specSha, acceptanceCriteria, risk, dependencies, parent. Optional: scope, `area` (a kit role), `group` (true on a group task; `render` sets both). Missing or empty means intake rejects it.
 
+## `priority`
+
+Optional, `high|medium|low`, set when the plan is drafted (`sdkit tasks outline` fills it) and used for nothing else (not waves, not dispatch, not gates). The draft is split in three: **first** (`high`: nothing precedes it and others wait for it), **parallel** (`medium`: independent, or in the middle of a chain) and **last** (`low`: it waits for others and nothing waits for it; `qa` is always last). A group task takes the most urgent priority of its subtasks. `render` passes it on and `sdkit jira upsert` adds the label `sdkit-priority-<value>` when it creates the issue. The analyst may overwrite it.
+
 ## `change` (tasks of a merged revision)
 
 Optional string, the slug of the spec change the task belongs to (`specs/<id>/changes/<slug>/`). It is part of the task key (`sdkit tasks ids`), so the same ACs in a later change get a new `externalId` instead of updating a possibly done subtask. Leave it out for the first base. Completion is never recorded in the spec; Jira is the only truth.
