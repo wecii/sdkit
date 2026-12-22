@@ -23,6 +23,15 @@ To see whether you are up to date: `<project-dir>/.scaffold-version` is the kit 
 
 There is no `<kit>/bin/upgrade.sh` any more: the kit is one binary and a checkout of it is not needed.
 
+## 3.2.1 -> 3.3.0: task priority, hooks that ask, no worktrees, specs sync
+
+No manual step. Behaviour changes:
+
+- **Task priority.** `sdkit tasks outline` sorts the draft into first / parallel / last and sets `priority` (`high|medium|low`) on each task; `sdkit jira upsert` adds the label `sdkit-priority-<value>` when it creates an issue. Nothing else reads it. Existing `tasks.json` files without `priority` work as before.
+- **The phase and push hooks ask.** `guard-phase` and the push gate of `guard-pr` now return `ask` in `strict` mode too, so the host's permission prompt has the last word. The git hooks and CI still reject. Secrets, frozen tests and read-only roles still deny.
+- **No worktrees for parallel tasks.** `spec-driven-dev` runs them in the main checkout (disjoint `writes:`, `sdkit plan writes` after each wave); `PARALLEL=off` runs one at a time. `sdkit worktree` stays as an opt-in command; the `WORKTREE:` handoff field is no longer asked for.
+- **Specs sync.** `sdkit sdd specs-sync` (run once by `spec-driven-dev` at its start) moves a `SPECS_DIR` that is a git submodule to the newest remote commit. The submodule pointer then shows as modified; commit it only if the task needs the new specs pinned.
+
 ## 3.2.0 -> 3.2.1: a verifier verdict is no longer lost
 
 No manual step. Fixes for `sdkit sdd advance verified` refusing with `no-verdict` after a verifier returned PASS:
