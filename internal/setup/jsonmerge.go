@@ -20,8 +20,6 @@ type obj struct {
 
 func newObj() *obj { return &obj{m: map[string]any{}} }
 
-func (o *obj) get(k string) (any, bool) { v, ok := o.m[k]; return v, ok }
-
 // set replaces the value of k in place, or appends k.
 func (o *obj) set(k string, v any) {
 	if _, ok := o.m[k]; !ok {

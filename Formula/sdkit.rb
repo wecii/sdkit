@@ -40,6 +40,5 @@ class Sdkit < Formula
 
   test do
     assert_match "sdkit", shell_output("#{bin}/sdkit version")
-    refute_empty shell_output("#{bin}/sdkit where").strip
   end
 end

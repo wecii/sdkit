@@ -1,1 +1,0 @@
-Added tests/store_test.sh.

@@ -1,9 +1,0 @@
-DOD
-- D1 first criterion | PASS | test.sh
-- D2 second criterion | PASS | test.sh
-FINDINGS
-- none
-VERIFY
-- command: bash test.sh | result: green | ok
-VERDICT: PASS
-HANDOFF-RESULT/1 | id: contract-verifier-evidence/verify | role: verifier | status: done | artifacts: none | blockers: none | next: -

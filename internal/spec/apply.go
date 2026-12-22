@@ -442,15 +442,3 @@ func RunApply(args []string, out, errw io.Writer) int {
 	}
 	return 0
 }
-
-// Run dispatches `sdkit spec change|apply ...`.
-func Run(args []string, out, errw io.Writer) int {
-	if len(args) > 0 && args[0] == "change" {
-		return RunChange(args[1:], out, errw)
-	}
-	if len(args) > 0 && args[0] == "apply" {
-		return RunApply(args[1:], out, errw)
-	}
-	fmt.Fprintln(errw, changeUsage+"\n"+applyUsage)
-	return 2
-}

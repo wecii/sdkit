@@ -644,10 +644,7 @@ type Rubric struct {
 	Context          []string
 }
 
-// Plan resolves the rubric of an artifact: <project-dir>/review.d/<artifact>.env, else the kit's template.
-func (c Ctx) Plan(art string) (*Rubric, error) { return c.PlanRound(art, 0) }
-
-// PlanRound is Plan for round n: a rubric may set REVIEWERS_R1="structural" and TIER_R1=light for a cheap first pass;
+// PlanRound resolves the rubric of an artifact (<project-dir>/review.d/<artifact>.env, else the kit template) for round n: a rubric may set REVIEWERS_R1="structural" and TIER_R1=light for a cheap first pass;
 // without such a key the round uses the full REVIEWERS. A round whose reviewers are not the full set is "cheap": its PASS
 // never lets publish through (record --set cheap).
 func (c Ctx) PlanRound(art string, n int) (*Rubric, error) {

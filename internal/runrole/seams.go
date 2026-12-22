@@ -62,8 +62,6 @@ type Deps struct {
 	Router   Router
 	Budget   Budget
 	Contract Contract
-	// Envelope turns a long answer into the compact ENVELOPE/1 view (digest, P4); nil prints the answer.
-	Envelope func(answer, role, ref string) string
 }
 
 // Seams is what Run uses.
