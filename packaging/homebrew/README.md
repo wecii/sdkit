@@ -15,7 +15,7 @@ Windows (Scoop; a `winget` package may follow): `scoop install` from `packaging/
 `sdkit_<version>_windows_<arch>.zip` release asset and put `sdkit.exe` on `PATH`. `git` is needed too.
 
 Then, in a repo (one person, once): `sdkit init`. `sdkit doctor` checks a repo; `sdkit upgrade` brings a repo up to the
-installed version after a `brew upgrade`. The git hook shims find the binary with `sdkit where`.
+installed version after a `brew upgrade`.
 
 ## For maintainers: every release
 `.goreleaser.yaml` builds six targets (darwin, linux, windows; amd64, arm64): `tar.gz` archives (zip on Windows) and

@@ -94,9 +94,9 @@ func (r *run) execute(ctx context.Context, cmd adapter.Cmd, internal bool, promp
 			evrun = ""
 		}
 	}
-	span, slug := "", ""
+	span := ""
 	if r.get("TELEMETRY") == "1" {
-		slug, span = state.ActiveSlug(r.p), r.xid
+		span = r.xid
 	}
 	id := r.xid
 	t0 := time.Now()
@@ -162,23 +162,7 @@ func (r *run) execute(ctx context.Context, cmd adapter.Cmd, internal bool, promp
 		r.tq = "actual"
 	}
 	cache := r.host == "claude" || strings.HasPrefix(r.host, "ext:")
-	if Seams.Envelope != nil && r.envelope {
-		sl := slug
-		if sl == "" {
-			sl = state.ActiveSlug(r.p)
-		}
-		if sl == "" {
-			sl = "_none"
-		}
-		if r.out == "" {
-			r.out = filepath.Join(r.p.Dir(), "work", sl, "out", r.role+"-"+r.xid+".md")
-		}
-		os.MkdirAll(filepath.Dir(r.out), 0o755)
-		os.WriteFile(r.out, []byte(a.Text+"\n"), 0o644)
-		fmt.Fprintln(r.o, Seams.Envelope(a.Text, r.role, r.out))
-	} else {
-		fmt.Fprintln(r.o, a.Text)
-	}
+	fmt.Fprintln(r.o, a.Text)
 	if r.out != "" {
 		os.MkdirAll(filepath.Dir(r.out), 0o755)
 		os.WriteFile(r.out, []byte(a.Text+"\n"), 0o644)

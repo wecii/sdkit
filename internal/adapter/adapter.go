@@ -111,17 +111,6 @@ func (f Finder) Find(host string) (path string, ok bool) {
 	return "", false
 }
 
-// Known reports whether run-role can start host: a built-in, ext:litellm or an executable adapter file.
-func (f Finder) Known(host string) bool {
-	if Builtin(host) {
-		return true
-	}
-	if _, ok := f.Find(host); ok {
-		return true
-	}
-	return host == "ext:litellm"
-}
-
 // ExtCommand is how an adapter file is started: directly, or through sh where the platform cannot run a script.
 func ExtCommand(path string) (name string, pre []string) {
 	if runtime.GOOS == "windows" {

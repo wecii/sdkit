@@ -35,20 +35,19 @@ import (
 	"github.com/wecii/sdkit/internal/workflow"
 )
 
-const usage = `Usage: sdkit run-role <role> --handoff FILE [--cwd DIR] [--host H] [--tier T] [--model M] [--out FILE] [--envelope] [--ignore-budget] [--rerun ID] [--dry-run]
+const usage = `Usage: sdkit run-role <role> --handoff FILE [--cwd DIR] [--host H] [--tier T] [--model M] [--out FILE] [--ignore-budget] [--rerun ID] [--dry-run]
   role      a subagent role (analyst scout engineer developer test-writer devsecops reviewer security-auditor verifier verifier-deep)
   --host    claude|codex|opencode|cursor|gemini|ext:<adapter>. Default: VERIFIER_HOST for verifier roles, then RUN_ROLE_HOST (sdkit.env)
   --tier    light|standard|strong (small|medium|large accepted): replaces the role's tier; verifier/reviewer/security-auditor never go below their own
   --model   host-specific model id; wins over --tier (default RUN_ROLE_MODEL_<TIER>, with --tier also <HOST>_MODEL_<TIER> from core/tiers.env)
-  --out     also write the answer there (it is always printed)
-  --envelope  print a compact ENVELOPE/1 view of a long answer; the full answer is stored`
+  --out     also write the answer there (it is always printed)`
 
 var contractRe = regexp.MustCompile(`(?m)^[ \t]*CONTRACT:`)
 var idRe = regexp.MustCompile(`(?m)^[ \t]*ID:[ \t]*(\S*)`)
 
 type opts struct {
 	role, handoff, cwd, host, model, tier, out, rerun string
-	dry, noBudget, envelope                           bool
+	dry, noBudget                                     bool
 }
 
 type run struct {
@@ -154,7 +153,6 @@ func Run(args []string, out, errw io.Writer) int {
 		return 2
 	}
 	r.role, args = args[0], args[1:]
-	r.envelope = os.Getenv("RESULT_ENVELOPE") == "1"
 	for i := 0; i < len(args); i++ {
 		val := func() string {
 			if i+1 < len(args) {
@@ -182,8 +180,6 @@ func Run(args []string, out, errw io.Writer) int {
 			r.noBudget = true
 		case "--dry-run":
 			r.dry = true
-		case "--envelope":
-			r.envelope = true
 		default:
 			return r.fail(2, "unknown option %s", args[i])
 		}

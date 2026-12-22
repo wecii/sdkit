@@ -1,8 +1,0 @@
-DOD
-- D1 put then get returns the value | PASS | tests/store_test.sh:2
-- D2 a failed put releases the lock | FAIL | store.sh:1
-FINDINGS
-- CONFIRMED | store.sh:1 | the lock stays held when the write fails | `|| return 1` skips rmdir
-VERIFY
-- command: bash tests/store_test.sh | result: green | ok
-VERDICT: BLOCK

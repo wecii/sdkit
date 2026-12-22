@@ -121,15 +121,6 @@ func secs(a, b string) (float64, error) {
 	return tb.Sub(ta).Seconds(), nil
 }
 
-func count(es []map[string]any, f func(map[string]any) bool) (n int) {
-	for _, e := range es {
-		if f(e) {
-			n++
-		}
-	}
-	return n
-}
-
 func tally(es []map[string]any, key func(map[string]any) string) map[string]int {
 	m := map[string]int{}
 	for _, e := range es {

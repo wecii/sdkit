@@ -7,7 +7,7 @@ It describes the kit as it is in this repository. Where something is not automat
 
 Conventions used below:
 
-- Every command is `sdkit <command>` (one binary, on `PATH`; the same text works in bash, PowerShell and cmd). Run them from inside your repo. `sdkit where` prints where the binary lives.
+- Every command is `sdkit <command>` (one binary, on `PATH`; the same text works in bash, PowerShell and cmd). Run them from inside your repo.
 - `<project-dir>` is `.sdkit/`. `<slug>` is the task id (for example `rate-limit`).
 - Output blocks marked *captured* were produced by running the kit in a scratch repository without any model call (most of them on a 1.x build; the wording of a line can differ slightly in 2.x, the commands and exit codes are the same).
   Values inside them that came from fixtures are fictional.
@@ -548,7 +548,7 @@ running process is never cut off. A budget stop never shrinks verification. Risk
 ## 11. How tasks and sessions complete
 
 **A task is done for the gate** when `sdkit sdd advance done` succeeds after the PR is merged. The orchestrator then promotes memory candidates if `MEMORY=1` (you pick), archives telemetry if on
-(`sdkit telemetry archive <slug>`), deletes `.sdkit/work/<slug>/` and removes task worktrees (`sdkit worktree clean`).
+(`sdkit telemetry archive <slug>`), deletes `.sdkit/work/<slug>/`.
 
 What remains: the committed attestation `.sdkit/attestations/<slug>.json`, the merged code and specs, memory entries, ADRs, the
 Value Report under `.sdkit/work/_reports/` and archived telemetry/usage under `.sdkit/work/_archive/`.
@@ -689,7 +689,7 @@ How to read it:
 | Goal | Command |
 |---|---|
 | Set up / check / refresh / upgrade a repo | `sdkit init`, `sdkit doctor`, `sdkit sync [--check]`, `sdkit upgrade` |
-| Kit version and location | `sdkit version`, `sdkit where` |
+| Kit version and location | `sdkit version` |
 | Current phase / task | `sdkit sdd status`, `sdkit sdd phase`, `sdkit sdd task` |
 | Rules / next gate / required roles | `sdkit sdd transitions`, `sdkit sdd policy`, `sdkit sdd evidence` |
 | Move forward | `sdkit sdd advance proposed\|red\|green\|verified\|pr\|done` |

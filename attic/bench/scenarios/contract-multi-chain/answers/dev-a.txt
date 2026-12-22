@@ -1,2 +1,0 @@
-a.sh added.
-HANDOFF-RESULT/1 | id: contract-multi-chain/dev-a | role: developer | status: done | artifacts: a.sh | blockers: none | next: -

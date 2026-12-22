@@ -76,7 +76,7 @@ sdkit init --host claude,codex --stack go "$tmp3"  # Codex files: AGENTS.md, .ag
 sdkit init --host opencode,cursor,gemini --stack go "$tmp4"   # .sdkit/, .opencode/, .cursor/, .gemini/
 ```
 
-For the parallel tools, try `sdkit plan waves` with a sample `tasks.md` (try waves, an unknown id and a cycle) and `sdkit worktree add|merge|clean` in a temporary repo;
+For the parallel tools, try `sdkit plan waves` with a sample `tasks.md` (try waves, an unknown id and a cycle);
 for `sdkit guard`, stage a `.env` / protected path / frozen test in a temporary repo and try `git commit` (it must refuse); a clean file must pass.
 
 If you changed a hook, run it by hand with an input that triggers it and one that **does not**:

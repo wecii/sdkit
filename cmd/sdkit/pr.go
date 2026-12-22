@@ -18,7 +18,7 @@ import (
 func init() { cli.Register("pr", runPR) }
 
 const prUsage = `usage: sdkit pr open [--repo-dir D] [--check|--reuse|--update|--close BRANCH] "<title>" <description-file> [destination-branch]
-       sdkit pr check [--base REF] [--list] [--milestone]
+       sdkit pr check [--base REF]
        sdkit pr comments [--repo-dir D] [BRANCH]   (all comments of the branch's PR; default: current branch)`
 
 func runPR(args []string) int {
@@ -52,10 +52,6 @@ func runPR(args []string) int {
 					return cli.ExitUsage
 				}
 				o.Base = args[i]
-			case "--list":
-				o.List = true
-			case "--milestone":
-				o.Milestone = true
 			default:
 				fmt.Fprintln(os.Stderr, prUsage)
 				return cli.ExitUsage
@@ -167,19 +163,9 @@ func prGetenv(s *envfile.Settings, localFile string) func(string) string {
 
 func secret(k string) bool { return k == "BITBUCKET_TOKEN" || k == "BITBUCKET_EMAIL" }
 
-// prTool finds a helper of `pr check`: a script of the project's kit, else a sdkit command of that name.
+// prTool finds the sdkit command of that name, so `pr check` can run it.
 func prTool(dir string) func(string) []string {
 	return func(name string) []string {
-		top, _ := gitx.Top(dir)
-		sub := map[string]string{"bench-history": "bench/history.sh"}[name]
-		for _, p := range []string{sub, "scripts/" + name + ".sh", "bin/" + name + ".sh"} {
-			if p == "" {
-				continue
-			}
-			if _, err := os.Stat(filepath.Join(top, p)); err == nil {
-				return []string{"bash", p}
-			}
-		}
 		for _, n := range cli.Names() {
 			if n == name {
 				if self, err := exec.LookPath(os.Args[0]); err == nil {

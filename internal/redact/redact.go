@@ -35,11 +35,6 @@ var (
 	keyEnd   = regexp.MustCompile(`-----END [A-Z ]*PRIVATE KEY-----`)
 )
 
-// Patterns lists the pattern sources, for the policy check that each one is RE2.
-func Patterns() []string {
-	return []string{bearer.String(), assign.String(), keyBegin.String(), keyEnd.String()}
-}
-
 func lowerASCII(s string) string {
 	b := []byte(s)
 	for i, c := range b {

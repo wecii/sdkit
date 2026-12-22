@@ -60,8 +60,6 @@ On non-Claude hosts the guards run at commit/push time (`.githooks`), and also o
 
 ```bash
 sdkit plan waves tasks.md      # splits independent tasks into waves
-sdkit worktree add T3          # isolated worktree for the task
-sdkit worktree merge T3        # merge at the end of the wave, then verify --fast
 ```
 Task: `- [ ] T3 description | role: developer | size: medium | writes: path/ | after: T1`. Sequential by default; parallel only with disjoint `writes:` and at most `MAX_PARALLEL` (3) subagents. `size:` (small/medium/large → light/standard/strong) is optional; without it the role's tier applies. On other hosts: `sdkit run-role <role> --handoff F --tier light|standard|strong`.
 

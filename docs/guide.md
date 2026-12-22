@@ -48,7 +48,7 @@ Two extra principles: **tokens are neither wasted nor starved** (section 18), an
 | **Hook** | 20 | 20 guards and info hooks inside the one `sdkit hook` entry (`internal/hook`, one file each), run automatically during tool steps and session boundaries: `session-context`, `session-memory`, `check-tools`, `guard-secrets`, `guard-protected`, `frozen-tests`, `guard-prod`, `guard-git`, `guard-readonly`, `guard-phase`, `guard-pr`, `post-edit-fmt`, `stop-verify`, `record-verdict`, `value-report`, `usage-log`, `guard-budget`, `guard-noisy`, `result-size`, `check-contract`. Claude Code wires them in `hooks/hooks.json`; Gemini and Cursor call the same entry with `sdkit hook --host`, OpenCode through a plugin. Where there are no hooks, git hooks (`sdkit guard`) enforce most of the same rules |
 | **Verification engine** | 1 core + steps per stack | `internal/verify` (diff base, changed files, `verify.d`, green-result cache) + `internal/stack/<stack>.go` (the stack's own checks) |
 | **Stack** | 7 | `go`, `spring-boot` and `jvm` (Maven/Gradle), `python`, `nextjs`, `react-native` (the last two share `internal/stack/node.go`) and `generic` if detection fails. Data in `stacks/<stack>/`, contract: `stacks/README.md` |
-| **Command** | 46 | The subcommands of the one `sdkit` binary (`sdkit help`): `adapter` `audit` `base` `capped` `contract` `design` `dev` `digest` `dispatch` `doctor` `dod` `ext` `guard` `hook` `init` `jira` `knowledge` `lookup` `memory` `plan` `pr` `preflight` `prespec` `pricing` `recover` `redact` `report` `review` `route` `run-role` `scan` `sdd` `spec` `state` `sync` `tasks` `telemetry` `ui` `upgrade` `usage` `verdict` `verify` `version` `where` `workflow` `worktree` (the engine, `internal/verify`, is reached through `sdkit verify`) |
+| **Command** | 43 | The subcommands of the one `sdkit` binary (`sdkit help`): `adapter` `audit` `base` `capped` `contract` `design` `dev` `dispatch` `doctor` `dod` `ext` `guard` `hook` `init` `jira` `knowledge` `lookup` `memory` `plan` `pr` `preflight` `prespec` `pricing` `recover` `redact` `report` `review` `route` `run-role` `scan` `sdd` `spec` `state` `sync` `tasks` `telemetry` `ui` `upgrade` `usage` `verdict` `verify` `version` `workflow` (the engine, `internal/verify`, is reached through `sdkit verify`) |
 | **Rules** | 4+ | `core/rules/`: `general`, `git`, `test-first`, `token-economy` (+ stack rules) |
 | **Templates** | | Project-side files to fill in for a new repo (`templates/`, `stacks/go/`, `core/rules/`) |
 | **Host** | 5 | `claude`, `codex`, `opencode`, `cursor`, `gemini`; role/guard format in `internal/emit` + `core/hosts.env` (section 16) |
@@ -248,7 +248,7 @@ from the point where the PR branched off its target branch, so it does not chang
 Limit: the attestation file can be produced by anyone with write access to the repo; so it makes skipping the rule harder, it does not stop bad intent. To rely on it,
 protect the `attestations/` path with CODEOWNERS / mandatory code review.
 
-**Machine install and drift.** The git hooks in `.githooks/` are two-line shims that run `sdkit guard` from `PATH` (if `sdkit` is not installed they print one line and let the commit through); `sdkit where` prints where the binary lives. Whether the managed copies in the repo match the kit can be checked in CI with `sdkit sync --check` (changes no files, exit 1 on drift);
+**Machine install and drift.** The git hooks in `.githooks/` are two-line shims that run `sdkit guard` from `PATH` (if `sdkit` is not installed they print one line and let the commit through). Whether the managed copies in the repo match the kit can be checked in CI with `sdkit sync --check` (changes no files, exit 1 on drift);
 `sdkit doctor` reports the same check, the version difference, the machine registration and whether the CI gate exists.
 
 `sdkit verdict` is the **single validator** for the verdict; on Claude the `record-verdict` hook calls it with `--record` when the verifier finishes (a malformed or self-contradicting block is not recorded and is reported to the orchestrator; a manual `--record` there is rejected by `guard-pr`). On hosts without SubagentStop the orchestrator runs `sdkit verdict --record` (`guard-pr` allows this in the adapters via `SDKIT_HOST`). One-time skip: `SDD_SKIP=1` (git hook).
@@ -531,10 +531,6 @@ and rejects the push if `sdkit verify --fast --since-head` is red (`GUARD_SKIP_V
 Splits tasks into **waves** by dependency (`after:`) and write set (`writes:`). Tasks in the same wave are independent of each other and their write paths do not overlap
 (two paths overlap if one equals the other or is its parent directory). Exits 1 on an unknown id or a cycle. Task format in section 17.
 
-### `sdkit worktree add|path|merge|clean|list <task-id>`
-Git worktrees for parallel tasks: `add` creates `../<repo>-wt/<id>` and the `wt/<branch>/<id>` branch from HEAD; `path` prints its path (for `WORKTREE:` in the handoff); `merge <id> [tasks.md]` first checks the task's changes against its `writes:` set (`sdkit plan writes`; a task that goes outside it is not merged), then merges the branch with `--no-ff` (on a conflict it aborts and exits:
-the write sets were wrong, the plan is fixed); `clean` deletes merged worktrees.
-
 ### `sdkit plan writes <tasks.md> <task-id> <base-ref> [head-ref]`
 Exits 1 and lists the files if the task changed files outside its `writes:` set. If `head-ref` is given, committed changes are checked; otherwise the working tree + untracked files. A task without `writes:` is read-only. 2: usage error or unknown task.
 
@@ -549,9 +545,6 @@ Validates the verifier output: `DOD / FINDINGS / VERIFY / VERDICT` order, every 
 
 ### `sdkit dod <proposal.md>`
 F08 early DoD check; before an expensive role runs, it classifies the `D<n>: ... | Verified by: <method>` lines: `automated`, `static`, `manual`, `post-deploy`, `none: <reason>`. An item without a method, a `none` without a reason, a duplicate id, an unknown method → exit 1 (every problem is printed). `sdkit run-role` calls this before starting the verifier when an open proposal exists (no cost, `exit 2`). Exit: 0 ok, 1 problem, 2 usage.
-
-### `sdkit digest output|envelope|stats`
-F09 bounded views. `output`: for long command output (default >60 lines) the first 10 lines + every error line (FAIL/ERROR/panic/CONFIRMED...) + the last 15 lines + the path of the full text. `envelope --role R --ref F`: for a role's long answer, `ENVELOPE/1` (verdict, DoD counts, FAIL/CONFIRMED/BLOCKER lines verbatim, evidence path); a short answer (<1500 bytes) is printed as is. The envelope is a **view, not a decision**: the decision is `sdkit verdict` on the full answer. `sdkit run-role --envelope` / `RESULT_ENVELOPE=1` (off by default). Sizes are written to `work/<slug>/context.jsonl`; `stats` summarizes.
 
 ### `sdkit report` (Value Report)
 Task and session value report: roles/models, token categories, API-equivalent cost, **observed** optimizations and savings (evidence hierarchy, baseline source, scope, confidence, measured/estimated distinction; with insufficient evidence "N/A — insufficient baseline data"). No new ledger: it reads `sdkit usage`, `sdkit telemetry`, and the routing/context/test-selection records; no LLM call. `sdkit report task|session|latest|history [--detailed|--json|--markdown]`, `regenerate`. Full design, formulas and limits: [design-report.md](design-report.md).
@@ -569,7 +562,7 @@ Task and session value report: roles/models, token categories, API-equivalent co
 - `sdkit pricing refresh|status`: the price table `<project-dir>/pricing.json` (public AWS Bedrock list; `sdkit init` installs it, `sdkit doctor --update-pricing` refreshes it; a table you edited is never replaced). [design-usage.md](design-usage.md) §3.
 - `sdkit usage window|reconcile`: the share of a cumulative session transcript that belongs to the open task, and filling in subagent runs that were unreadable at SubagentStop.
 - `sdkit pr comments [BRANCH]`: every comment of the branch's PR (Bitbucket through the REST API with pagination, GitHub/GitLab through `gh`/`glab`); how `update-specs` reads Tech Lead change requests.
-- `sdkit pr check [--milestone]`: cheap PR check (T0+T1), T3 at a milestone; `templates/ci/pr-check.yml` is an example, not installed.
+- `sdkit pr check [--base REF]`: cheap PR check (changed JSON files are valid, `audit policy` passes); `templates/ci/pr-check.yml` is an example, not installed.
 
 ### `sdkit plan parity <plan.md> <proposal.md> [tasks.md] [--loose]`
 Deterministically checks plan ↔ proposal ↔ tasks parity. DoD line `D<n>: <text> | Verified by: <type>`; by default id, text and Verified-by must match (`--loose`: only id and Verified-by). If `tasks.md` is given, the "Execution plan" tasks in the plan are compared on `role/writes/after`. Exit: 0 equal, 1 difference (printed), 2 usage error/DoD not found.
@@ -862,7 +855,6 @@ spec-driven-kit/
 ├── cmd/sdkit/             the binary's entry: one file per subcommand (44)
 ├── internal/              the logic, one package per command family: hook (20 hooks, one file each), sdd, state, verify, stack, setup (init/doctor/sync/upgrade), emit, ...
 ├── kit.go                 embeds core skills agents adapters stacks templates, so the binary is the whole kit
-├── attic/bench/           the 1.x benchmark harness; kept as is, unmaintained, not built
 ├── stacks/
 │   ├── README.md          stack contract
 │   ├── go/                permissions.txt, golangci.yml, known-pitfalls.md, rules/, verify.d.example/   (the Go side: internal/stack/go.go)
@@ -901,7 +893,7 @@ The kit has three layers; which of them is portable is clear.
 | Layer | Content | Portability |
 |---|---|---|
 | **A. Markdown** | Roles, flow (`SKILL.md`), rules, `AGENTS.md` | Every tool reads it. The `SKILL.md` format is shared |
-| **B. The `sdkit` commands** | `sdkit verify`, `sdkit base`, `sdkit guard`, `sdkit plan waves`, `sdkit worktree`, `sdkit state`, `sdkit verdict`, `sdkit run-role` ... | Every tool calls them from the shell (bash, PowerShell or cmd: the same text) |
+| **B. The `sdkit` commands** | `sdkit verify`, `sdkit base`, `sdkit guard`, `sdkit plan waves`, `sdkit state`, `sdkit verdict`, `sdkit run-role` ... | Every tool calls them from the shell (bash, PowerShell or cmd: the same text) |
 | **C. Tool-specific wiring** | Claude hooks and agent files; Codex/OpenCode/Cursor/Gemini role files and guard wiring; git hooks | Per host (`internal/emit`) |
 
 | | Claude Code | Codex | OpenCode | Cursor | Gemini CLI |
@@ -949,7 +941,7 @@ wave 3: T4(test-writer)      # write path overlaps with T2, moved later
 Safe parallel pairs: `test-writer ‖ developer` (if the test and interface are fixed in the plan; the developer cannot change the test) · two `developer`s with disjoint `writes:` · `developer ‖ devsecops` ·
 `verifier ‖ reviewer ‖ security-auditor` (`high`, all read-only, none sees another's output) · `analyst ‖ scout` at intake. **Never:** `verifier` with the implementer, two writers on the same file, work that depends on an unmerged result.
 
-Parallel tasks run in the main checkout, never in a worktree of their own: tasks of one wave have disjoint `writes:` sets, so they do not collide, and `sdkit dispatch claim` refuses an overlapping one. After each wave the orchestrator runs `sdkit plan writes` (a task outside its `writes:` set is a plan error), then `verify --fast`, and only then starts the next wave. Set `PARALLEL=off` to run one task at a time. `sdkit worktree` stays for people who want a separate checkout; the workflow never asks for it.
+Parallel tasks run in the main checkout, never in a worktree of their own: tasks of one wave have disjoint `writes:` sets, so they do not collide, and `sdkit dispatch claim` refuses an overlapping one. After each wave the orchestrator runs `sdkit plan writes` (a task outside its `writes:` set is a plan error), then `verify --fast`, and only then starts the next wave. Set `PARALLEL=off` to run one task at a time.
 At `high` risk reviewer and security-auditor start in the same message as the verifier (plus host skills if `EXTRA_REVIEW_SKILLS` is set). A merge conflict means the write sets were wrong: stop, tell the user, fix the plan. At most `MAX_PARALLEL` (default 3) subagents at the same time: `sdkit plan waves` splits a larger wave, and tasks that do not fit move to the next wave.
 
 ---

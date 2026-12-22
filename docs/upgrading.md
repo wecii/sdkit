@@ -23,6 +23,14 @@ To see whether you are up to date: `<project-dir>/.scaffold-version` is the kit 
 
 There is no `<kit>/bin/upgrade.sh` any more: the kit is one binary and a checkout of it is not needed.
 
+## 3.3.0 -> 3.3.1: cleanup of leftover commands
+
+No manual step. Removed, because the workflow no longer calls them:
+
+- **`sdkit worktree`, `sdkit digest`, `sdkit where`** and `sdkit run-role --envelope` / `RESULT_ENVELOPE`. Use `sdkit plan waves` and the main checkout for parallel tasks; the git-hook shims and the Homebrew test no longer need `sdkit where`.
+- **`sdkit pr check`** now runs two steps only (changed `*.json` files are valid, `audit policy` passes). `--list` and `--milestone` and the `milestone` job of `templates/ci/pr-check.yml` are gone; the 1.x steps they drove (`bash -n`, `test-select`, `build-adapters`, `bench/history.sh`) did not exist in 2.x.
+- The unmaintained 1.x benchmark harness `attic/bench/` and a few unused internal functions.
+
 ## 3.2.1 -> 3.3.0: task priority, hooks that ask, no worktrees, specs sync
 
 No manual step. Behaviour changes:
