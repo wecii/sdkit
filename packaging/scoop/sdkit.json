@@ -1,17 +1,17 @@
 {
-  "version": "3.3.2",
+  "version": "3.3.3",
   "description": "Spec-driven development workflow and guards for AI coding agents",
   "homepage": "https://github.com/wecii/sdkit",
   "license": "MIT",
   "depends": "git",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/wecii/sdkit/releases/download/v3.3.2/sdkit_3.3.2_windows_amd64.zip",
-      "hash": "60c525f6af2c31355988acc37b3d0019140c9cb652e95af6ebab922be53d9511"
+      "url": "https://github.com/wecii/sdkit/releases/download/v3.3.3/sdkit_3.3.3_windows_amd64.zip",
+      "hash": "71ee79fb8fb25184c73669f6e6c385577b280ba1b158cfb4caec6fb239c62d76"
     },
     "arm64": {
-      "url": "https://github.com/wecii/sdkit/releases/download/v3.3.2/sdkit_3.3.2_windows_arm64.zip",
-      "hash": "a639e0470c338d4bf33f4d2d3fa2bdd0ba08c6da16d4261a9934a853b6c110a5"
+      "url": "https://github.com/wecii/sdkit/releases/download/v3.3.3/sdkit_3.3.3_windows_arm64.zip",
+      "hash": "5f9eca4948a58eb9d001888a494b493e6ad0d7abff9000db344bb20bb8bf0e7a"
     }
   },
   "bin": "sdkit.exe",
