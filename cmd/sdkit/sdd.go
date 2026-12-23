@@ -22,6 +22,7 @@ func init() {
 
 const sddUsage = `sdd start <slug> --risk low|medium|high --proposal <proposal.md> [--profile small|standard|high-assurance]
 sdd advance <phase> [--test-cmd CMD] | status | phase | task | mode | check-fresh | fingerprint | abort [failed|blocked|partial]
+sdd tests [--fresh] -- <command>
 sdd specs-sync | transitions | evidence [--json [--with-fingerprint]] | policy [--json] | floor [--validate]
 sdd gate edit <path> | gate push | ci-check
 managed (SDD_MANAGED=on): start --ticket KEY | block --spec-change --reason R | revalidate --sha NEW | evidence-sync [--pr URL] | done --merged`
@@ -58,6 +59,15 @@ func runSDD(args []string) int {
 			i++
 		}
 		return e.Advance(arg(0), testCmd)
+	case "tests":
+		fresh := len(args) > 0 && args[0] == "--fresh"
+		if fresh {
+			args = args[1:]
+		}
+		if len(args) > 0 && args[0] == "--" {
+			args = args[1:]
+		}
+		return e.Tests(fresh, args)
 	case "specs-sync":
 		return e.SyncSpecs()
 	case "status":

@@ -228,7 +228,7 @@ F03 ([design-workflow.md](design-workflow.md)): `sdkit sdd start --profile small
 | `start` | No task is opened without the risk label the user confirmed and the proposal path |
 | `advance proposed` | Rejected if `proposal.md` has no itemized "Definition of Done" (high: if `design.md` has no race/ordering/timing section) |
 | `advance red` | `--test-cmd` is run and must **fail**; a passing test does not count as evidence |
-| `advance green` | The same command must now **pass** |
+| `advance green` | The same command must now **pass**. `TEST_REUSE=on` also records that run for `sdkit sdd tests` (below, section 6) |
 | `advance green` / `verified` | If `RISK_FLOOR_GLOBS` is set, the task's risk cannot be below the floor of the files the diff touches (strict rejects, guided warns) |
 | `advance verified` | low: the verify command must pass. medium/high: a verifier `PASS` record for the **current diff** is required |
 | `git push`, `gh pr create`, `glab mr create`, `sdkit pr open` | The hook rejects without the `verified` phase and an unchanged diff |
@@ -550,6 +550,9 @@ F08 early DoD check; before an expensive role runs, it classifies the `D<n>: ...
 ### `sdkit report` (Value Report)
 Task and session value report: roles/models, token categories, API-equivalent cost, **observed** optimizations and savings (evidence hierarchy, baseline source, scope, confidence, measured/estimated distinction; with insufficient evidence "N/A — insufficient baseline data"). No new ledger: it reads `sdkit usage`, `sdkit telemetry`, and the routing/context/test-selection records; no LLM call. `sdkit report task|session|latest|history [--detailed|--json|--markdown]`, `regenerate`. Full design, formulas and limits: [design-report.md](design-report.md).
 
+### `sdkit sdd tests [--fresh] -- <command>`
+With `TEST_REUSE=on` the verifier's test run can stand in for the `advance green` run: the command recomputes the key from the tree it is looking at and prints `tests: reused PASS (key ..., run ..., cmd ..., source advance green)` without running, or says why not (`no-record`, `key-changed`, `flaky`, `expired`, `fresh-requested`, ...) and runs the command like `sdkit capped`. `--fresh` always runs; the verifier uses it at risk `high`. Reuse only replaces running the tests: the verdict, the DoD judgement and the other checks stay the verifier's. Limits: the key cannot see git-ignored files, installed toolchains, databases or services (`TEST_REUSE_ENV` covers named variables only), and `.sdd/` is writable by the same user as the agent, so a forged record is not prevented. Off (default): it only runs the command.
+
 ### Phase F12-F20 commands (short)
 - `sdkit adapter capabilities|usage|cancel|status|validate <host|ext:ad>`: the execution adapter contract; an unsupported capability honestly says "unsupported" (exit 3). Details: [design-adapters.md](design-adapters.md). The built-in LiteLLM adapter (`internal/adapter`) is optional, text-only and off by default.
 - `sdkit route` + `ROUTE_COST_ENFORCE=hard`: hard cost policy, reservation, unknown = does not pass ([design-routing.md](design-routing.md) F14).
@@ -687,6 +690,9 @@ Details, flows and limits: [role-aware.md](role-aware.md).
 | `MAX_SPAWNS` **(personal)** | empty | Maximum subagent spawns per task; when exceeded, `strict` asks, `guided` warns. Empty = no limit |
 | `SUBAGENT_RESULT_MAX_LINES` **(personal)** | empty | `result-size` warns if a role's answer is longer than this |
 | `NOISY_CMD_PATTERNS` | empty | Comma-separated globs of commands with long output (`npm test*,go test*,pytest*`); `guard-noisy` asks to run them through `sdkit capped`. Empty = off |
+| `TEST_REUSE` | empty (off) | `on`: `sdkit sdd advance green` records its test run (`<project-dir>/.sdd/test-pass.json`, personal, removed with the task) and `sdkit sdd tests -- <command>` reuses it instead of running the command. Only the engine writes it; the key is the work-tree content, the command (the `--test-cmd` stored at `advance red`), `sdkit.env`/`sdkit.local.env`, kit version and OS. A run that is not a clean exit 0, mentions skipped tests, changed the tree or needed a retry is never reused. Empty = the command always runs |
+| `TEST_REUSE_MAX_AGE` | `1800` | Seconds a recorded run may be reused (only with `TEST_REUSE=on`) |
+| `TEST_REUSE_ENV` | empty | Comma-separated environment variable names whose values (hashed) join the reuse key (for example a test DSN) |
 | `CAPPED_LINES` **(personal)** | `40` | Lines `sdkit capped` keeps of a command's output (failure lines come on top); shorter output is printed whole |
 | `CONTEXT_HINT` **(personal)** | `1` | `sdkit sdd advance proposed|green` prints a one-line note on stderr that a `/clear` or new session loses nothing at this boundary |
 | `MEMORY` | `1` | If `1`, project memory is on (section 19); empty = off (`sdkit init --no-memory`) |

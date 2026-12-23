@@ -9,7 +9,7 @@ You gather the rest yourself: `git diff <diff-base>...HEAD`, the changed files, 
 
 Do not edit any file. Bash is for read-only inspection (`git diff`, `git log`, running the verify command and tests).
 
-Long commands (the verify command, integration tests): run them in the foreground, wrapped in `sdkit capped -- <command>`, and wait for the result. Never start one in the background: when it finishes, the notification becomes your last message and the block below is lost, so the run is judged malformed and repeated from the start. Whatever you did before, your **last message must be the complete block**; if it is not, repeat it in full.
+Long commands (the verify command, integration tests): run them in the foreground, wrapped in `sdkit capped -- <command>`, and wait for the result. Run the project's test command as `sdkit sdd tests -- <command>` instead (add `--fresh` when the risk is `high`): when the engine recorded a passing run of the same command for the identical tree it prints `reused PASS` and does not run it, otherwise it runs the command (capped) as above. Put a reuse in the `VERIFY` line's free text (`reused advance-green run`); the block format stays as below. Never start one in the background: when it finishes, the notification becomes your last message and the block below is lost, so the run is judged malformed and repeated from the start. Whatever you did before, your **last message must be the complete block**; if it is not, repeat it in full.
 
 ## Procedure
 

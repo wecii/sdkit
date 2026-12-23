@@ -386,6 +386,7 @@ func (e *Env) advance(t *Task, target, testCmd string) *Refusal {
 		if testCmd == "" {
 			return rej("no-artifact", "--test-cmd is required: the command that runs the new tests")
 		}
+		e.resetReuse()
 		if e.runTest(target, testCmd) == 0 {
 			return rej("tests-pass", "the tests PASS, so they prove nothing yet. They must fail for the right reason first (see %s/.sdd/last-test.log).", e.kitPath())
 		}
@@ -405,7 +406,13 @@ func (e *Env) advance(t *Task, target, testCmd string) *Refusal {
 		if r := e.pendingGate("green", t, profile); r != nil {
 			return r
 		}
-		if e.runTest(target, testCmd) != 0 {
+		pre, t0 := "", time.Now()
+		if e.reuseOn() {
+			pre = e.reuseKey(testCmd)
+		}
+		rc := e.runTest(target, testCmd)
+		e.recordGreen(testCmd, pre, rc, t0)
+		if rc != 0 {
 			e.warnf("%s", tail(filepath.Join(e.stateDir(), "last-test.log"), 20))
 			return rej("tests-fail", "the tests still fail (full output: %s/.sdd/last-test.log)", e.kitPath())
 		}
