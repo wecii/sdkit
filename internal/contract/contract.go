@@ -180,6 +180,21 @@ func (c *C) update(id string, fn func(*entry)) bool {
 	}) == nil
 }
 
+// mismatch reports the open task when the ID's slug is not it. Without an explicit --task or $SDKIT_TASK, a slug that has its own
+// state in this project dir is accepted: another task being the open one must not reject a correct ID.
+func (c *C) mismatch(task, slug string) string {
+	a := c.active(task)
+	if a == "" || a == slug {
+		return ""
+	}
+	if task == "" && c.P.Task == "" {
+		if _, err := os.Stat(state.Path(c.P, slug)); err == nil {
+			return ""
+		}
+	}
+	return a
+}
+
 func (c *C) active(task string) string {
 	if task != "" {
 		return task
@@ -302,8 +317,8 @@ func (c *C) issue(text string, o Options) Result {
 		return bad("bad-value", "ID must be <task-slug>/<label> (letters, digits, _ . -)")
 	}
 	slug, _, _ := strings.Cut(id, "/")
-	if a := c.active(o.Task); a != "" && a != slug {
-		return bad("task-mismatch", fmt.Sprintf("ID names task '%s', the open task is '%s'", slug, a))
+	if a := c.mismatch(o.Task, slug); a != "" {
+		return bad("task-mismatch", fmt.Sprintf("ID names task '%s', the active task is '%s': pass --task %s or run from the task's checkout", slug, a, slug))
 	}
 	if hrole == "" {
 		return bad("missing-field", "no ROLE: line")
@@ -526,8 +541,8 @@ func (c *C) checkResult(text string, o Options) Result {
 	switch {
 	case o.WantID != "" && o.WantID != id:
 		return bad("id-mismatch", fmt.Sprintf("the answer says id %s, the handoff was %s", id, o.WantID))
-	case c.active(o.Task) != "" && c.active(o.Task) != slug:
-		return bad("task-mismatch", fmt.Sprintf("id names task '%s', the open task is '%s'", slug, c.active(o.Task)))
+	case c.mismatch(o.Task, slug) != "":
+		return bad("task-mismatch", fmt.Sprintf("id names task '%s', the active task is '%s': pass --task %s or run from the task's checkout", slug, c.active(o.Task), slug))
 	case role != "" && role != rrole:
 		return bad("role-mismatch", fmt.Sprintf("the answer says role %s, the agent is %s", rrole, role))
 	}
