@@ -187,6 +187,9 @@ func (r *run) execute(ctx context.Context, cmd adapter.Cmd, internal bool, promp
 	r.rdur = dur
 	if evrun != "" {
 		line, c := r.record(a.Text, evrun, propPath)
+		if c == 2 {
+			line, c = r.settle(ctx, &a, line, evrun, propPath, effort, id)
+		}
 		prc = c
 		fmt.Fprintf(r.e, "run-role: %s\n", line)
 		if prc == 2 {
@@ -292,4 +295,54 @@ func (r *run) usageLine(a adapter.Answer, cache bool) {
 		extra = fmt.Sprintf(" (cache read %s, write %s)", k(a.CacheRead), k(a.CacheWrite))
 	}
 	fmt.Fprintf(r.e, "[sdkit] %s done — in: %s%s, out: %s, cache hit: %s\n", r.role, k(t), extra, k(a.Out), c)
+}
+
+// restatePrompt asks a finished verifier session for the block it already has the facts for; it must not start new work.
+const restatePrompt = "Your last message did not contain the required verdict block. Reply now with ONLY that block " +
+	"(the headings DOD, FINDINGS, VERIFY and VERDICT, one DoD line per item), based on what you have already established. " +
+	"Do not run any command and do not add anything else."
+
+// settle runs after an evidence role's final answer was malformed. Re-running the whole role costs minutes and the same
+// tests again, so two cheaper things come first: (1) an earlier message of the same run that holds a valid block (a long
+// command left in the background makes the last message a status line), (2) one continuation turn of the same session that
+// only asks for the block. Only claude keeps its messages and its session; any other host returns the original result.
+func (r *run) settle(ctx context.Context, a *adapter.Answer, line, evrun, propPath, effort, id string) (string, int) {
+	for _, t := range a.Earlier {
+		if l, c := r.record(t, evrun, propPath); c != 2 {
+			fmt.Fprintln(r.e, "run-role: the last message had no valid verdict block; using an earlier message of the same run")
+			r.useAnswer(a, t)
+			return l, c
+		}
+	}
+	if r.host != "claude" || a.Session == "" || ctx.Err() != nil {
+		return line, 2
+	}
+	c, ok := adapter.Build("claude", adapter.Req{Role: r.role, Model: r.model, Effort: effort, Cwd: r.cwd, Prompt: restatePrompt, RO: r.ro, Resume: a.Session})
+	if !ok {
+		return line, 2
+	}
+	fmt.Fprintln(r.e, "run-role: no valid verdict block in the run; asking the same session to restate it (one turn, no new work)")
+	raw, _, rc := r.launch(ctx, c, false, id)
+	if rc != 0 {
+		return line, 2
+	}
+	b := adapter.Parse("claude", []byte(raw), nil)
+	r.logUsage(Usage{Role: r.role, Tier: r.tierName, Host: r.host, Model: r.model, ID: id + "-restate", TQ: r.tq, In: b.In, Out: b.Out, CacheRead: b.CacheRead, CacheWrite: b.CacheWrite, CostEst: b.Cost})
+	r.tin, r.tout = r.tin+b.In, r.tout+b.Out
+	for _, t := range append([]string{b.Text}, b.Earlier...) {
+		if l, c := r.record(t, evrun, propPath); c != 2 {
+			r.useAnswer(a, t)
+			return l, c
+		}
+	}
+	return line, 2
+}
+
+// useAnswer makes t the answer of the run: it is printed again (the first print was the unusable last message) and stored.
+func (r *run) useAnswer(a *adapter.Answer, t string) {
+	a.Text = t
+	fmt.Fprintln(r.o, t)
+	if r.out != "" {
+		os.WriteFile(r.out, []byte(t+"\n"), 0o644)
+	}
 }

@@ -10,6 +10,7 @@ import (
 type Req struct {
 	Role, Model, Effort, Cwd, Prompt string
 	LastMsg                          string // codex writes its answer to this file
+	Resume                           string // claude: continue this session (the prompt is then the next user turn)
 	RO                               bool
 }
 
@@ -44,7 +45,10 @@ func Build(host string, r Req) (Cmd, bool) {
 	switch host {
 	case "claude":
 		prompt("-p")
-		add("--output-format", "json")
+		// stream-json keeps every message, not only the last: a verifier that backgrounds a long command writes its block
+		// early and ends on a status line, and the block must stay findable (Answer.Earlier).
+		add("--output-format", "stream-json", "--verbose")
+		opt("--resume", r.Resume)
 		opt("--model", r.Model)
 		if r.RO {
 			add("--disallowedTools", "Edit Write NotebookEdit")
@@ -84,6 +88,8 @@ func Build(host string, r Req) (Cmd, bool) {
 // Answer is a role's answer and the token usage the host printed. Tokens is false when none was read: never assume 0 is a count.
 type Answer struct {
 	Text                           string
+	Earlier                        []string // claude: the assistant messages before the final one, latest first
+	Session                        string   // claude: the session id, so a run can be continued
 	Tokens                         bool
 	In, Out, CacheRead, CacheWrite int
 	Cost                           string // the host's own client-side estimate, "" when absent
@@ -130,7 +136,11 @@ func Parse(host string, raw, last []byte) Answer {
 	m := jsonObj(raw)
 	switch {
 	case host == "claude" || strings.HasPrefix(host, "ext:"):
+		if m == nil && host == "claude" {
+			m, a.Earlier = claudeStream(raw)
+		}
 		a.Text = str(m["result"])
+		a.Session = str(m["session_id"])
 		u, _ := m["usage"].(map[string]any)
 		in, ok1 := num(u, "input_tokens")
 		out, ok2 := num(u, "output_tokens")
@@ -159,4 +169,36 @@ func Parse(host string, raw, last []byte) Answer {
 		a.Text = strings.TrimRight(string(raw), "\n")
 	}
 	return a
+}
+
+// claudeStream reads `--output-format stream-json`: one JSON object per line. It returns the final "result" object (the same
+// fields the plain json format prints) and the text of every assistant message before the last one, latest first.
+func claudeStream(raw []byte) (result map[string]any, earlier []string) {
+	var texts []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		o := jsonObj([]byte(strings.TrimSpace(line)))
+		switch str(o["type"]) {
+		case "result":
+			result = o
+		case "assistant":
+			msg, _ := o["message"].(map[string]any)
+			content, _ := msg["content"].([]any)
+			var parts []string
+			for _, c := range content {
+				if b, _ := c.(map[string]any); str(b["type"]) == "text" && str(b["text"]) != "" {
+					parts = append(parts, str(b["text"]))
+				}
+			}
+			if len(parts) > 0 {
+				texts = append(texts, strings.Join(parts, "\n"))
+			}
+		}
+	}
+	final := strings.TrimSpace(str(result["result"]))
+	for i := len(texts) - 1; i >= 0; i-- {
+		if t := strings.TrimSpace(texts[i]); t != final {
+			earlier = append(earlier, t)
+		}
+	}
+	return result, earlier
 }

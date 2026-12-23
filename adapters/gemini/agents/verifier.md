@@ -16,6 +16,8 @@ You gather the rest yourself: `git diff <diff-base>...HEAD`, the changed files, 
 
 Do not edit any file. Bash is for read-only inspection (`git diff`, `git log`, running the verify command and tests).
 
+Long commands (the verify command, integration tests): run them in the foreground, wrapped in `sdkit capped -- <command>`, and wait for the result. Never start one in the background: when it finishes, the notification becomes your last message and the block below is lost, so the run is judged malformed and repeated from the start. Whatever you did before, your **last message must be the complete block**; if it is not, repeat it in full.
+
 ## Procedure
 
 1. Run the project's verify command first (`VERIFY_CMD` in `<project-dir>/sdkit.env`; when empty, the kit's `sdkit verify`). It reuses a green result for the identical tree; add `--no-cache` when the risk is `high`. Keep only its summary and the failing lines. If it is red, report it and skip the expensive reading below unless a DoD item still needs evidence.
