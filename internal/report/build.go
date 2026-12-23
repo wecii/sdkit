@@ -24,6 +24,7 @@ type Meta struct {
 	Sessions                                                 []string
 	Files                                                    *FilesChanged
 	Purposes                                                 map[string]string
+	Fallback                                                 Fallback
 }
 
 // TaskInputs is everything a task report is computed from: the usage report, the telemetry summary (nil when telemetry is off or empty),
@@ -705,6 +706,10 @@ func buildTask(in TaskInputs) *TaskReport {
 	if t != nil {
 		vf = t.Verification.Final
 	}
+	fbTests, fbVerif := fallbackLines(m.Fallback)
+	if vf == nil {
+		vf = strp(m.Fallback.Verdict)
+	}
 	status := m.Status
 	if t != nil && status == "completed" && t.Contracts.ByStatus["partial"]+t.Contracts.ByStatus["blocked"]+t.Contracts.ByStatus["failed"] > 0 {
 		status = "partial"
@@ -776,7 +781,7 @@ func buildTask(in TaskInputs) *TaskReport {
 	switch {
 	case !m.Terminal:
 		task.QualityGates = Gate{State: "Pending", Note: ptr("task still open: the gate runs when it is verified")}
-	case t == nil:
+	case t == nil && vf == nil:
 		task.QualityGates = Gate{State: "Not run", Note: ptr("telemetry off: no gate result recorded")}
 	case vf == nil:
 		task.QualityGates = Gate{State: "Not run", Note: ptr("no verification result recorded")}
@@ -815,6 +820,7 @@ func buildTask(in TaskInputs) *TaskReport {
 			unm++
 		}
 	}
+	var warn0 []string
 	val := Validation{Tests: []string{}, Verification: []string{}, Final: vf, Failures: nil}
 	for _, x := range tests {
 		val.Tests = append(val.Tests, fmt.Sprintf("%s %s x%d", x.Phase, x.Outcome, x.Runs))
@@ -825,7 +831,19 @@ func buildTask(in TaskInputs) *TaskReport {
 		}
 		val.Retries, val.Failures = ptr(t.Retries), t.Failures.ByCategory
 	}
-	warn := append([]string{}, usageWarnings(in.U)...)
+	if len(val.Tests) == 0 {
+		val.Tests = fbTests
+		if len(tests) == 0 && len(fbTests) == 0 {
+			warn0 = append(warn0, noRecordWhy("tests", m.Fallback))
+		}
+	}
+	if len(val.Verification) == 0 {
+		val.Verification = fbVerif
+		if len(fbVerif) == 0 {
+			warn0 = append(warn0, noRecordWhy("verification", m.Fallback))
+		}
+	}
+	warn := append(warn0, usageWarnings(in.U)...)
 	if t == nil {
 		warn = append(warn, "telemetry off or empty: phases, durations, tests and gate results are unavailable")
 	}

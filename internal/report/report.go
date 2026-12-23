@@ -230,8 +230,10 @@ func (e *Env) buildTask(slug, status string, terminal bool, ssrc string, regen b
 		}
 	}
 	t0 := ""
+	m.Fallback = e.readFallback(slug)
+	m.Risk = pickRisk(nil, m.Fallback)
 	if task, prof, risk, started := e.openState(); task == slug {
-		m.Profile, m.Risk, t0 = strp(prof), strp(risk), started
+		m.Profile, m.Risk, t0 = strp(prof), pickRisk(strp(risk), m.Fallback), started
 		if st, ok := parseISO(started); ok {
 			m.WallS = ptr(e.Now().UTC().Sub(st).Seconds())
 			*m.WallS = float64(int64(*m.WallS))

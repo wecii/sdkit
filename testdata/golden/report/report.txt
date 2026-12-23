@@ -187,6 +187,8 @@ No SDKit optimization was observed in the records of this task.
 
 ### Caveats
 
+- tests: none recorded although TELEMETRY is on (no `sdkit sdd` test or verify step ran for this task)
+- verification: none recorded although TELEMETRY is on (no `sdkit sdd` test or verify step ran for this task)
 - 1 run(s) reported no token usage: their zeros above are unmeasured, not counted usage
 - 1 run(s) not priced (unknown_model): m-other
 - session s2 has agent runs but no orchestrator record (turn never ended or hook off): orchestrator usage is missing; try sdkit usage scan
