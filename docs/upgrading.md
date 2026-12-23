@@ -23,6 +23,10 @@ To see whether you are up to date: `<project-dir>/.scaffold-version` is the kit 
 
 There is no `<kit>/bin/upgrade.sh` any more: the kit is one binary and a checkout of it is not needed.
 
+## 3.3.3 -> 3.3.4: contract task lookup, report gaps, test reuse
+
+No manual step. A contract ID whose task has its own `work/<slug>/state.json` is now accepted when `--task` and `SDKIT_TASK` are not set. The Value Report falls back to `work/<slug>/state.json` and `acceptances.jsonl`, and names the setting that is off when nothing was recorded; the host's own agents show as `host-internal` instead of unmeasured runs. New, off by default: `TEST_REUSE` (with `TEST_REUSE_MAX_AGE`, `TEST_REUSE_ENV`) records the `advance green` result so `sdkit sdd tests` can reuse it; the `verifier` role now runs its tests through that command (its output format is unchanged). Run `sdkit upgrade` to pick up the new settings.
+
 ## 3.3.1 -> 3.3.2: `pr-review` skill
 
 No manual step; `sdkit upgrade` installs the new skill. New: `/pr-review <id>` and `sdkit pr show|comment|notes` (a PR by number on Bitbucket, GitHub or GitLab). Review notes are versioned in `<project-dir>/work/pr-review/<id>/` (already git-ignored). The `reviewer` role accepts two optional handoff lines, `RANGE:` and `PRIOR:`; its output format is unchanged.
