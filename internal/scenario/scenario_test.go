@@ -5,7 +5,7 @@ import "testing"
 // A: standalone, low risk, intake to done; a code edit before RED is refused.
 func TestScenarioA(t *testing.T) {
 	t.Parallel()
-	repo := kit(t, "VERIFY_CMD=true\n")
+	repo := kit(t, "VERIFY_CMD=true\nTEST_REUSE=on\n")
 	edit := pre("Edit", "file_path", "src/a.go")
 	gate(t, repo, edit, true)
 	sd(t, repo, 0, "sdd", "start", "x", "--risk", "low", "--proposal", "docs/p/proposal.md")
@@ -15,11 +15,13 @@ func TestScenarioA(t *testing.T) {
 	gate(t, repo, edit, true)
 	gate(t, repo, pre("Write", "file_path", "a_test.go"), false)
 	sd(t, repo, 1, "sdd", "advance", "red", "--test-cmd", "true") // passing tests prove nothing
-	sd(t, repo, 0, "sdd", "advance", "red", "--test-cmd", "test -f impl.txt")
+	run := "echo ok; test -f impl.txt"                            // prints something: a silent pass is never reused
+	sd(t, repo, 0, "sdd", "advance", "red", "--test-cmd", run)
 	gate(t, repo, edit, false)
 	sd(t, repo, 1, "sdd", "advance", "green") // implementation missing
 	write(t, repo, "impl.txt", "1")
 	sd(t, repo, 0, "sdd", "advance", "green")
+	has(t, sd(t, repo, 0, "sdd", "tests", "--", run), "not reused (flaky)") // the first GREEN failed: a retried green is never reused
 	push := pre("Bash", "command", "git push origin feat")
 	gate(t, repo, push, true)
 	sd(t, repo, 0, "sdd", "advance", "verified") // VERIFY_CMD passes
