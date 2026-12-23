@@ -85,6 +85,9 @@ func usageLog(event string) Guard {
 		}
 		if !isFile(transcript) { // an execution happened but its usage cannot be read: leave an unmeasured mark, never zero
 			if sub && id != "" {
+				if role == "subagent" && !launchedByParent(in.Str("transcript_path"), id) {
+					role = usage.HostInternal
+				}
 				_ = os.MkdirAll(filepath.Join(e.P.Dir(), "work", slug), 0o755)
 				_ = usage.Log(usage.LedgerFile(e.P, slug), usage.Line{V: 2, TS: usage.Now(), Role: role, Host: "claude", Session: session, ID: id, Origin: "sdk", Kind: "final", TQ: "unavailable", Source: event})
 			}
@@ -123,6 +126,16 @@ func usageLog(event string) Guard {
 		}
 		return say(t)
 	}
+}
+
+// launchedByParent: the agent id appears in the parent transcript (an Agent-tool launch record carries it), so it is a real role whose name was lost.
+// An unreadable parent counts as launched: the row then stays "subagent" rather than hiding a possible role.
+func launchedByParent(parent, id string) bool {
+	if !isFile(parent) {
+		return true
+	}
+	b, err := os.ReadFile(parent)
+	return err != nil || strings.Contains(string(b), id)
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

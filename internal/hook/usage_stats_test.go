@@ -32,3 +32,17 @@ func TestSpanLogged(t *testing.T) {
 		t.Error("a missing file means not logged")
 	}
 }
+
+// An id the parent transcript knows is a real launch (keep its role); an unknown id is a host-internal agent; no parent to read keeps the role.
+func TestLaunchedByParent(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "p.jsonl")
+	_ = os.WriteFile(p, []byte(`{"toolUseResult":{"agentId":"a1"}}`+"\n"), 0o644)
+	for _, c := range []struct {
+		parent, id string
+		want       bool
+	}{{p, "a1", true}, {p, "zz", false}, {"", "a1", true}} {
+		if got := launchedByParent(c.parent, c.id); got != c.want {
+			t.Errorf("%q %s: %v", c.parent, c.id, got)
+		}
+	}
+}

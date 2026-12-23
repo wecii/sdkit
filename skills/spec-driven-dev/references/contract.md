@@ -22,6 +22,7 @@ The role's own format (the verifier's `DOD / FINDINGS / VERIFY / VERDICT`, a des
 ## Using it
 - Claude Code: the `check-contract` hook validates and registers a contracted spawn (`PreToolUse` on `Agent`) and checks the answer (`SubagentStop`). Neither blocks; an invalid handoff asks first in `strict` mode.
 - Other hosts: `sdkit run-role` does both when the handoff has a `CONTRACT:` line. Exit 4 = the answer broke the contract, 5 = valid but `partial|blocked|failed`. Otherwise by hand: `sdkit contract issue FILE` before, `sdkit contract check-result - --id ID --role R --record` after.
+- The ID's task slug must be the active task. Set `SDKIT_TASK=<slug>` (or pass `--task`) when the task is not the open one; a slug with its own `work/<slug>/state.json` is accepted when neither is set.
 - Invalid or interrupted: one retry, as for a malformed verdict: `sdkit state <slug> retry <id>`, then a new handoff with a new `ID:` and `RETRY-OF:`. A second failure goes to the user.
 - `blocked` / `failed` / `partial` are real answers, not contract errors: read the blockers, decide, do not retry blindly.
 - `sdkit contract pending` lists handoffs nobody answered (interrupted agent); `sdkit contract close <id>` marks one dead.

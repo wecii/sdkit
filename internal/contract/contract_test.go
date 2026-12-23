@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestContract(t *testing.T) {
@@ -19,5 +20,23 @@ func TestContract(t *testing.T) {
 	}
 	if ans("x.go").Reason != "inconsistent" || c.CheckResult("done", Options{}).Valid || !ans("none").Valid || ans("none").Reason != "duplicate" {
 		t.Error("answer")
+	}
+}
+
+// Another task being the open one must not reject an ID whose own task has state; an explicit --task still wins.
+func TestTaskMismatch(t *testing.T) {
+	t.Setenv("SDKIT_TASK", "")
+	r := t.TempDir()
+	os.MkdirAll(filepath.Join(r, ".sdkit", "work", "mine"), 0o755)
+	os.MkdirAll(filepath.Join(r, ".sdkit", "work", "other"), 0o755)
+	os.WriteFile(filepath.Join(r, ".sdkit", "sdkit.env"), nil, 0o644)
+	os.WriteFile(filepath.Join(r, ".sdkit", "work", "mine", "state.json"), []byte("{}"), 0o644)
+	time.Sleep(10 * time.Millisecond)
+	os.WriteFile(filepath.Join(r, ".sdkit", "work", "other", "state.json"), []byte("{}"), 0o644)
+	h := "CONTRACT: 1\nID: mine/a\nROLE: verifier\nTASK: x\nSCOPE: writes: none\n"
+	for _, tc := range []struct{ task, reason string }{{"", ""}, {"other", "task-mismatch"}} {
+		if got := New(r).Issue(h, Options{Task: tc.task}).Reason; got != tc.reason {
+			t.Errorf("task %q: reason %q, want %q", tc.task, got, tc.reason)
+		}
 	}
 }
