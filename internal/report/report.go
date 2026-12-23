@@ -245,6 +245,7 @@ func (e *Env) buildTask(slug, status string, terminal bool, ssrc string, regen b
 	}
 	m.Run, m.Key = run, slug+"@"+run
 	usage.Reconcile(e.P, e.Top, os.Getenv("CLAUDE_TRANSCRIPT_DIR"), slug)
+	e.scanMissingOrchestrator(slug)
 	u := e.usageFor(slug, "")
 	if u != nil {
 		seen := map[string]bool{}
@@ -271,6 +272,51 @@ func (e *Env) tasksOf(session string) []Index {
 		}
 	}
 	return out
+}
+
+// missingOrchestrator lists the sessions that have agent rows but no orchestrator row (the Stop hook never ran for them).
+func missingOrchestrator(lines []usage.Line) []string {
+	agents, orch := map[string]bool{}, map[string]bool{}
+	for _, l := range lines {
+		switch {
+		case l.Session == "":
+		case l.Role == "orchestrator":
+			orch[l.Session] = true
+		case l.ID != "":
+			agents[l.Session] = true
+		}
+	}
+	var out []string
+	for s := range agents {
+		if !orch[s] {
+			out = append(out, s)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// scanMissingOrchestrator logs the transcript of each such session (restricted to only, when given) so its orchestrator row exists.
+// Only with USAGE_LOG=1; the scan is the one `sdkit usage scan` does, and a failure (no transcripts) is silent.
+func (e *Env) scanMissingOrchestrator(slug string, only ...string) {
+	if e.Get("USAGE_LOG") != "1" {
+		return
+	}
+	w := e.work()
+	files := []string{filepath.Join(w, slug, "usage.jsonl"), filepath.Join(w, "_archive", slug+".usage.jsonl")}
+	if slug == "" {
+		files, _ = filepath.Glob(filepath.Join(w, "*", "usage.jsonl"))
+	}
+	var lines []usage.Line
+	for _, f := range files {
+		lines = append(lines, usage.ReadLines(f)...)
+	}
+	for _, s := range missingOrchestrator(lines) {
+		if len(only) > 0 && only[0] != s {
+			continue
+		}
+		_, _, _ = usage.Scan(e.P, e.Top, usage.ScanOptions{Session: s, Slug: slug, Dir: os.Getenv("CLAUDE_TRANSCRIPT_DIR")})
+	}
 }
 
 func (e *Env) buildSession(id, state, reason string, ended *string, regen bool) (*SessionReport, bool) {
@@ -498,6 +544,7 @@ func (e *Env) SessionEnd(id, reason string, force, quiet bool) {
 		_ = store.AppendLine(sp, string(l))
 		unlock()
 	}
+	e.scanMissingOrchestrator("", id)
 	r, ok := e.buildSession(id, "ended", reason, ptr(e.now()), false)
 	if !ok || e.putSession(id, r) != nil {
 		return
@@ -545,6 +592,7 @@ func (e *Env) Recover(cur string, force, quiet bool) {
 		if _, err := os.Stat(filepath.Join(e.rdir(), "session", s+".json")); err == nil {
 			continue
 		}
+		e.scanMissingOrchestrator("", s)
 		r, ok := e.buildSession(s, "interrupted", "no end signal", nil, false)
 		if !ok || e.putSession(s, r) != nil {
 			continue

@@ -99,7 +99,7 @@ _Cost is API-equivalent (tokens x your price table), not a bill. Billed: unavail
 | Role | Routing reasons | Runs | Unmeasured runs |
 |---|---|---|---|
 | orchestrator | invoked directly (no routing record) | 1 | 0 |
-| developer | invoked directly (no routing record) | 1 | 0 |
+| developer | spawned via Agent tool (not routed) | 1 | 0 |
 | reviewer | DUPLICATE_COMPLETED | 1 | 1 |
 | verifier | EVIDENCE_REUSED, ROLE_CAPABILITY_MATCH | 1 | 0 |
 
@@ -176,8 +176,8 @@ No SDKit optimization was observed in the records of this task.
 
 | Role | Routing reasons | Runs | Unmeasured runs |
 |---|---|---|---|
-| developer | invoked directly (no routing record) | 1 | 0 |
-| scout | invoked directly (no routing record) | 1 | 1 |
+| developer | spawned via Agent tool (not routed) | 1 | 0 |
+| scout | spawned via Agent tool (not routed) | 1 | 1 |
 
 ### Validation
 

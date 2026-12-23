@@ -268,7 +268,7 @@ func (r *TaskReport) detailed() []string {
 	} else {
 		var wr [][]string
 		for _, x := range r.Roles {
-			why := "invoked directly (no routing record)"
+			why := noRoutingWhy(x.Kind)
 			if len(x.Why) > 0 {
 				why = strings.Join(x.Why, ", ")
 			}
@@ -418,4 +418,12 @@ func (r *SessionReport) text() []string {
 		fmt.Sprintf("  executions %d across %d role(s) · tokens %s%s · est. API-equivalent cost %s", r.Executions.Total, len(uniq(names)), tokensRow(r.Tokens), hitTxt(r.Tokens), costTxt(r.Cost)),
 		fmt.Sprintf("  evidence reuse %d · skipped %d · tests %sp/%sf", r.EvidenceReuse, r.Skipped, nul(r.Validation.TestsPassed), nul(r.Validation.TestsFailed)),
 		"  savings: " + r.sav().text(), "  details: sdkit report session " + r.Session.ID + " --detailed"}
+}
+
+// noRoutingWhy words a role without a routing decision: a subagent came from the host Agent tool (only `sdkit route`/`run-role` write routing).
+func noRoutingWhy(kind string) string {
+	if kind == "subagent" {
+		return "spawned via Agent tool (not routed)"
+	}
+	return "invoked directly (no routing record)"
 }
