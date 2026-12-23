@@ -37,7 +37,7 @@ The old fields stay as they are; the new fields are additive (a row without them
 | `origin` | `sdk` (recorded by a hook / run-role) or `observed` (read from the transcript by `sdkit usage scan`) |
 | `kind` | `snapshot` (may grow) or `final` (finished) |
 | `status` | `interrupted` (a run cut short) |
-| `tq` | `unavailable`: tokens could not be read; zeros mean **unmeasured** |
+| `tq` | `unavailable`: tokens could not be read; zeros mean **unmeasured**. A sub-agent stop with no role, no transcript and an id the parent transcript never launched is written as role `host-internal` (the host's own agent, e.g. away summary) and is not counted as unmeasured |
 | `cost_est_usd`, `cost_src` | the host's own estimate (not an invoice); separate from the kit's computation |
 
 **Deduplication.** The key is `(id, model)`. On write: a snapshot does not overwrite a `final`, a smaller reading does not overwrite a larger one (counters only grow), and real numbers overwrite the `unavailable` marker. The report applies the same rule on read (order of evidence: final > measured > larger total > later), so out-of-order/duplicate rows are still counted once. Old rows without an ID cannot be matched: each is counted and a warning is given.

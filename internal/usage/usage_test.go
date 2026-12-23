@@ -21,3 +21,14 @@ func TestUsage(t *testing.T) {
 		t.Errorf("dedupe keeps the final and the larger counters: %+v", g)
 	}
 }
+
+// A host-internal row (no role, no transcript) is not an unmeasured kit run; a role row without usage still is.
+func TestHostInternalNotUnmeasured(t *testing.T) {
+	f := t.TempDir() + "/u.jsonl"
+	for _, l := range []Line{{ID: "h", Role: HostInternal, Kind: "final", TQ: "unavailable"}, {ID: "r", Role: "reviewer", Kind: "final", TQ: "unavailable"}} {
+		_ = Log(f, l)
+	}
+	if r := Compute([]string{f}, Options{Scope: "t"}); r.Totals.Unmeasured != 1 {
+		t.Errorf("unmeasured=%d, want 1 (only the reviewer)", r.Totals.Unmeasured)
+	}
+}

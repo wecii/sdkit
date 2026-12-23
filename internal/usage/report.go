@@ -13,6 +13,9 @@ import (
 )
 
 // Row is one execution on one model after deduplication, priced at read time (a pricing change recalculates the whole history).
+// HostInternal is the ledger role for a host agent that stopped with no role and no transcript (Claude Code's own recap agents).
+const HostInternal = "host-internal"
+
 // CostStatus is priced, unpriced (no price for it: N/A) or unmeasured (the host gave no token usage).
 type Row struct {
 	ID         string   `json:"id"`
@@ -367,6 +370,9 @@ func agg(rows []Row) Agg {
 			ids[x.ID] = true
 		}
 		a.In, a.Out, a.CacheRead, a.CacheWrite = a.In+x.In, a.Out+x.Out, a.CacheRead+x.CacheRead, a.CacheWrite+x.CacheWrite
+		if x.Role == HostInternal && x.TQ == "unavailable" { // the host's own agent, not a kit role: no usage to miss, kept in the rows only
+			continue
+		}
 		if x.TQ == "unavailable" {
 			a.Unmeasured++
 		}
@@ -424,6 +430,15 @@ func warnings(r *Result, tb *pricing.Table, psrc string, anon, agentRuns int, o 
 	}
 	if u := r.Totals.Unmeasured; u > 0 {
 		w = append(w, fmt.Sprintf("%d run(s) reported no token usage: their zeros above are unmeasured, not counted usage", u))
+	}
+	hi := 0
+	for _, x := range r.Rows {
+		if x.Role == HostInternal {
+			hi++
+		}
+	}
+	if hi > 0 {
+		w = append(w, fmt.Sprintf("%d %s run(s) are the host's own agents (e.g. away summary), not kit roles: not counted as unmeasured", hi, HostInternal))
 	}
 	if tb != nil {
 		why := map[string][]Row{}
