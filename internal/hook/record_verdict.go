@@ -148,7 +148,12 @@ func recordVerdict(in *Input) Decision {
 			return line != "" && plan.Accepted(filepath.Join(filepath.Dir(proposal), "acceptances.jsonl"), id, line)
 		}
 	}
-	_ = os.Chdir(in.Root) // the verdict checks resolve evidence files from the project
+	// The verdict checks resolve evidence files from the project. Go back afterwards: a process
+	// left inside the project blocks removing that directory on Windows.
+	if wd, err := os.Getwd(); err == nil {
+		defer func() { _ = os.Chdir(wd) }()
+	}
+	_ = os.Chdir(in.Root)
 	r := verdict.ParseWith(msg, o)
 	if r.Kind != "" {
 		if setting(in, "TELEMETRY") == "1" {
