@@ -11,11 +11,11 @@ Orchestrates the full task lifecycle: a completeness check, a plan gate, role-ba
 
 You are the **orchestrator** (`core/roles/orchestrator.md`). Roles are agents named in `agents/`: `analyst`, `scout`, `engineer`, `developer`, `test-writer`, `devsecops`, `verifier`, `reviewer`, `security-auditor`. How to ask the user, run a role or run roles in parallel on your host: `references/hosts.md`. How to brief a role: `references/handoff.md`. Model per task (`size:` in tasks, `TIER` in the handoff): `references/model-routing.md`, read when you write the execution plan. Token rules: `rules/token-economy.md`; test rules: `rules/test-first.md`. Read a reference only at the step that names it.
 
-**Progress**: at the start and end of every step print one line `[sdkit] orchestrator · Step <n>/<total>: <name> — started|done` (`references/progress.md`: format, the step list per risk, how `total` is counted; read it once the risk label is confirmed).
+**Progress**: at the start and end of every step print one line `[sdkit] orchestrator · Step <n>/<total>: <name> — started|done` (`references/progress.md`: format, the step list per risk, how `total` is counted; read it once the plan gate has confirmed the risk label).
 
 ## Resume
 
-State lives in a file, not in your head: `sdkit state <slug> show` prints `<project-dir>/work/<slug>/state.json` (step, risk, branch, task statuses, retries, verdict). If one exists for this task, continue from its `step` instead of starting over; update it at every step (`sdkit state <slug> set step <n>`, `task <id> <status>`). Create it once the risk label is confirmed: `sdkit state <slug> init <risk> <branch>`.
+State lives in a file, not in your head: `sdkit state <slug> show` prints `<project-dir>/work/<slug>/state.json` (step, risk, branch, task statuses, retries, verdict). If one exists for this task, continue from its `step` instead of starting over; update it at every step (`sdkit state <slug> set step <n>`, `task <id> <status>`). Create it when the plan gate is approved, together with `<sdd> start`: `sdkit state <slug> init <risk> <branch>`. Before that, `<project-dir>/work/<slug>/plan.md` is the resume record.
 
 ## Project configuration (read first)
 
@@ -43,14 +43,14 @@ If `project.md` has no risk rubric, stop and ask the user to define one; never i
 
 When `sdkit.env` has `SDD_MANAGED=on` (developer env) the task is a Jira subtask and the approved spec is read-only: read `references/managed.md` now; it replaces steps 0, 1, 2, 3 and 8 below (intake→done mapped to Jira). The task and the spec already hold scope, acceptance criteria and risk, so nothing is re-derived: no analyst run, no plan interview, no new proposal. `<sdd> start` seeds `proposal.md` from the spec's own scenarios and you move on. Open the task with `<sdd> start --ticket <KEY>`; never regenerate the PRD, architecture or spec. A spec defect is `<sdd> block --spec-change` (a change request); resume only with `<sdd> revalidate --sha <approved revision>`.
 
-## 0. Intake: analyst and risk label
+## 0. Intake: analyst brief (no questions to the user yet)
 
 **Input**: a ticket ID or a free-text description.
 
 1. Fetch the ticket with the tracker tooling in `project.md` when a ticket ID is given and `TRACKER` is set; otherwise use the text as is.
 2. Run the `analyst` role on it (handoff: the raw task text or ticket body, paths `project.md` and the component areas if known). If the text already names code to look up (a component, endpoint or error), start one `scout` with those questions in the same message, so both run at once (`references/parallel.md`); the scout never waits for the analyst's brief. The analyst returns `READINESS`, a brief, `GAPS`, `ASSUMPTIONS` and a proposed risk label.
-3. `NEEDS-INFO`: put the gaps to the user with the host's question tool, at most 4 per round, each with the analyst's suggested default as the first option. Fold the answers into the brief and re-run the analyst only if the answers opened new gaps. Do not continue while a gap that affects the Definition of Done is open.
-4. Show the final brief and the proposed risk label, and let the user confirm or override the label. The confirmed label drives every branch below; never re-decide it without the user. Then open the gate: `<sdd> start <slug> --risk <label> [--profile small|standard|high-assurance] --proposal <project-dir>/work/<slug>/proposal.md`; the profile is process weight, never a lower gate (`references/workflow.md`). Until the proposal passes `<sdd> advance proposed`, only docs, specs and project files can change.
+3. `NEEDS-INFO`: **do not ask the user now.** Every gap goes into plan section 2 with the analyst's suggested default, and is asked at the plan gate together with everything else (one gate, one round of questions). Re-run the analyst only when the answers given at the gate open a new gap. The one exception: the brief has no testable criterion at all and no plan can be drafted from it; then ask a single free-text question to get the task described, and nothing else.
+4. The proposed risk label and profile are provisional; the user confirms or overrides them as the first question of the plan gate, and the confirmed label drives every branch below; never re-decide it without the user. Only after the gate is approved open the task: `<sdd> start <slug> --risk <label> [--profile small|standard|high-assurance] --proposal <project-dir>/work/<slug>/proposal.md`; the profile is process weight, never a lower gate (`references/workflow.md`). Until the proposal passes `<sdd> advance proposed`, only docs, specs and project files can change (`plan.md` is a project file, so the gate may run before `start`).
 5. **Risk is independent of ticket priority.** A low-priority ticket can still be `medium`/`high` and gets that flow.
 6. Roles never call other roles. A role may end its answer with `NEEDS-LOOKUP: <question>` lines; run `scout` once for them and hand the answer back as a path.
 
@@ -58,9 +58,11 @@ When `sdkit.env` has `SDD_MANAGED=on` (developer env) the task is a Jira subtask
 
 Ground the brief in the real code (managed: the pinned spec revision first, `references/managed.md`). Use `scout` for "where is / who calls" questions instead of reading broadly; do not read a file over ~150 lines whole in this session, ask `scout` or read the range you need (`references/delegation.md`, "Keep this session thin"). Do not skip this for `low`; wrong assumptions get caught here.
 
+For `medium`/`high` (by the analyst's provisional label) start the `engineer` draft in the **same message** as the scout's questions: neither waits for the other, and the scout's answer is handed to the engineer only if it changes the draft. The engineer works from the analyst's brief, gaps with their defaults and `project.md`; a gap answered differently at the gate is a plan edit, not a re-run, unless it changes the design.
+
 ## 2. Plan gate (before any proposal)
 
-Read `references/plan-gate.md` and run it. In short: for `medium`/`high` the `engineer` role drafts design, test strategy and the task split; you assemble `<project-dir>/work/<slug>/plan.md`; then you walk the user through it in batched, detailed questions (depth by risk), apply and propagate every edit, and only after the user chooses `Approve and propose` do you continue. The user can ask to update the plan at any later step; re-run only the affected rounds.
+Read `references/plan-gate.md` and run it. In short: you assemble `<project-dir>/work/<slug>/plan.md` (for `medium`/`high` from the `engineer`'s draft), then ask the user **every open question in one round, back to back**: the risk label first, then the gaps and assumptions, the DoD, the design and the task split, each as its own question. You apply all answers at once, propagate, show what changed, and only after the user chooses `Approve and propose` do you open the task and continue. The user can ask to update the plan at any later step; re-run only the affected questions.
 
 ## 3. Propose (Definition of Done verified by tests)
 

@@ -31,13 +31,13 @@ Role-aware environments: [role-aware.md](role-aware.md).
 | Independent `verifier` | no | **mandatory** | **mandatory** + `code-review` + `security-review` |
 | Claude opens the PR | yes | yes | yes |
 
-The analyst proposes the label, **you confirm it**. Ticket priority does not set the label.
+The analyst proposes the label, **you confirm it** at the plan gate (its first question). Ticket priority does not set the label.
 
 ## Flow (short)
 
-1. The **analyst** reviews the task; if something is missing it asks (at most 4 questions per round, the recommended default first)
-2. Risk label confirmation → explore
-3. **Plan gate**: scope, DoD (each item's "Verified by"), design, tasks/roles and risks are put to you in detailed questions. You can edit; changes propagate through the plan.
+1. The **analyst** reviews the task; its gaps are not asked yet, they go into the plan with a suggested default
+2. Explore: `scout` looks up code while the `engineer` drafts (`medium`/`high`)
+3. **Plan gate**, one round of questions back to back: the risk label first, then the gaps, scope, DoD (each item's "Verified by"), design, tasks/roles and risks. You can edit; changes propagate through the plan.
    Final approval: `Approve and propose` / `Edit a section` / `Stop here`
 4. `propose` → test first → implementation by roles → independent verification → PR
 5. You can say "update the plan" at any time; only the affected rounds are repeated

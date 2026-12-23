@@ -125,7 +125,7 @@ Every other developer installs `sdkit` on their machine and, for Claude Code, ac
 | Setting (file) | Default after `init` | Effect |
 |---|---|---|
 | `SDD_MODE` (`sdkit.env`) | `strict` | phase gate denies out-of-phase edits, push, PR; `guided` asks/warns; `off` disables |
-| `ROUTING` (`sdkit.env`) | `off` | sdkit route decisions are not applied by `sdkit run-role` ([section 9](#9-routing-and-cost-controls)) |
+| `ROUTING` (`sdkit.env`) | `on` (`ROUTE_POLICY=tiered`; unset = `off`) | `off`: sdkit route decisions are not applied by `sdkit run-role` ([section 9](#9-routing-and-cost-controls)) |
 | `CONTRACTS` (`sdkit.env`) | empty (off) | handoff contracts are optional and unchecked |
 | `USAGE_LOG` (`sdkit.local.env`) | `1` | token ledger on |
 | `USAGE_LINE` (`sdkit.local.env`) | `1` | one usage line (in, out, cache hit) when a subagent finishes |
@@ -144,8 +144,8 @@ Open the repo in your host and give the workflow a ticket id or a free-text desc
 | Codex | `$spec-driven-dev <ticket or description>` |
 | OpenCode, Cursor, Gemini | ask the agent to use the `spec-driven-dev` skill |
 
-**What the skill expects from you:** a task (ticket id when `TRACKER` is set, else text), answers to the analyst's questions, confirmation of
-the risk label, approval of the plan, and the post-merge steps. `project.md` must contain a risk rubric; without one the skill stops and
+**What the skill expects from you:** a task (ticket id when `TRACKER` is set, else text), answers to the questions of the plan gate (the analyst's gaps among them),
+confirmation of the risk label (the gate's first question), approval of the plan, and the post-merge steps. `project.md` must contain a risk rubric; without one the skill stops and
 asks you to write it (it never invents criteria).
 
 **What the orchestrator does first** (SKILL.md "Resume" and step 0):
@@ -153,9 +153,10 @@ asks you to write it (it never invents criteria).
 1. Reads `sdkit.env`, `project.md`, `known-pitfalls.md`, memory index (if `MEMORY=1`) and `rules/*.md`.
 2. If `sdkit state <slug> show` already has a state for this task, continues from its `step` instead of starting over.
 3. Fetches the ticket (when applicable) and runs the **`analyst`** role: `READINESS`, a brief, `GAPS`, `ASSUMPTIONS`, a proposed risk label.
-   On `NEEDS-INFO` it asks you (at most 4 questions per round, each with a suggested default).
-4. Shows the brief and the proposed risk label. **You confirm or override the label**; risk is independent of ticket priority.
-5. Opens the gate: `sdkit sdd start <slug> --risk <label> [--profile ...] --proposal .sdkit/work/<slug>/proposal.md`.
+   On `NEEDS-INFO` it asks you nothing yet: the gaps go into the plan with the analyst's suggested default.
+4. For `medium`/`high` the `engineer` draft starts in the same message as the `scout`'s code lookups.
+5. At the plan gate you get every open question in one round, back to back, the risk label first (**you confirm or override it**; risk is independent of ticket priority).
+6. After `Approve and propose` it opens the gate: `sdkit sdd start <slug> --risk <label> [--profile ...] --proposal .sdkit/work/<slug>/proposal.md`.
 
 **Task identity** is the `<slug>` you and the orchestrator choose here. It names `.sdkit/work/<slug>/` (resume record, plan, ledger,
 events, reports) and the open task in `.sdkit/.sdd/state.json`. One task is open at a time (`sdkit sdd task` prints its slug).
@@ -224,8 +225,8 @@ any > (aborted)    sdkit sdd abort; the only way back, and it ends the task
 ```mermaid
 flowchart LR
   A["sdkit init<br/>sdkit doctor"] --> B["/spec-driven-dev<br/>feature request"]
-  B --> C["Intake: analyst brief<br/>you confirm risk"]
-  C --> D["Explore, then plan gate<br/>you approve the plan"]
+  B --> C["Intake: analyst brief<br/>no questions yet"]
+  C --> D["Explore, then plan gate<br/>one round: risk, gaps, plan"]
   D --> E["Propose: proposal + DoD<br/>advance proposed"]
   E --> F["Test first<br/>advance red"]
   F --> G["Implement<br/>advance green"]
@@ -269,16 +270,16 @@ the diagrams is a state the code does not have.
 
 ### Step by step: what happens, why, what you see
 
-**Intake and explore (steps 0 and 1).** Analyst and risk label as in [section 4](#4-starting-spec-driven-development); then
-the problem is grounded in code (`scout` answers "where is X" cheaply and its answers are cached per code state). You see the
-brief, the questions and the explore findings in the conversation. Gate phase: `intake`, so only docs, specs and project files can change.
+**Intake and explore (steps 0 and 1).** Analyst brief as in [section 4](#4-starting-spec-driven-development); then
+the problem is grounded in code (`scout` answers "where is X" cheaply and its answers are cached per code state; for `medium`/`high` the `engineer` draft starts at the same time). You see the
+brief and the explore findings in the conversation; the questions come at the plan gate. Gate phase: `intake`, so only docs, specs and project files can change.
 
 **Plan gate (step 2).** Before any proposal, for `medium`/`high` the `engineer` role drafts design, test strategy and task split; the
 orchestrator assembles `.sdkit/work/<slug>/plan.md` (scope, assumptions, DoD, design, execution plan with `role:` `writes:` `after:`
-`size:`, cost shape, risks, decision log) and walks you through it in batched questions: one round for low, three for medium, five for high.
+`size:`, cost shape, risks, decision log) and asks you every open question in a single round, back to back (risk label first; the scope grows with the risk label, not the number of rounds).
 You see questions quoting the plan text; the last one is exactly `Approve and propose` / `Edit a section` / `Stop here`. Only the first
 continues. Dependencies between tasks are `after:` links; tasks with overlapping `writes:` are never run in parallel
-(`sdkit plan waves` computes the waves). You can ask to update the plan later; only affected rounds re-run.
+(`sdkit plan waves` computes the waves). You can ask to update the plan later; only the affected questions are asked again.
 
 **Proposal (step 3).** No OpenSpec skill runs: the orchestrator transcribes the approved `plan.md` into `.sdkit/work/<slug>/proposal.md`, `tasks.md` and (`medium`/`high`) `design.md` (managed mode: `start` already wrote the proposal from the task). The proposal must contain a
 **Definition of Done** section with list items shaped `D<n>: <testable condition> | Verified by: <unit test|integration test|manual check|none: reason>`.
@@ -715,9 +716,9 @@ scripts and you do; not everything is automatic, and the orchestrator is an LLM 
 | # | You | SDKit | Artifact | Phase | Next |
 |---|---|---|---|---|---|
 | 1 | `sdkit init`, fill `project.md`, `sdkit doctor`, commit | installs project side | `.sdkit/`, `AGENTS.md` | none (no task) | start a task |
-| 2 | `/spec-driven-dev add rate limiting to the public API` | reads config; analyst checks readiness | brief | none yet | answer gaps |
-| 3 | answer the analyst's questions (limit per client? per key or IP? window?); confirm risk `medium` | `sdkit sdd start rate-limit --risk medium --proposal ...`; `sdkit state rate-limit init` | `.sdkit/.sdd/state.json`, `work/rate-limit/state.json` | `intake` | explore, plan |
-| 4 | review and edit the plan in rounds; choose *Approve and propose* | `engineer` drafts design and test strategy; plan.md assembled | `work/rate-limit/plan.md` | `intake` | propose |
+| 2 | `/spec-driven-dev add rate limiting to the public API` | reads config; analyst checks readiness | brief | none yet | explore, plan |
+| 3 | nothing yet | `engineer` drafts design and test strategy while `scout` looks up code; plan.md assembled with the analyst's gaps and their defaults | `work/rate-limit/plan.md` | none yet | plan gate |
+| 4 | answer the one round of questions (risk `medium`; limit per client? per key or IP? window?; each DoD item), then choose *Approve and propose* | `sdkit sdd start rate-limit --risk medium --proposal ...`; `sdkit state rate-limit init` | `.sdkit/.sdd/state.json`, `work/rate-limit/state.json` | `intake` | propose |
 | 5 | check the proposal's DoD (`D1`: 101st request in a minute gets 429, `D2`: `Retry-After` set, `D3`: other clients unaffected) | orchestrator writes the proposal from the plan; `sdkit plan parity`; `advance proposed` | `.sdkit/work/rate-limit/{proposal,design,tasks}.md` | `proposed` | write failing tests |
 | 6 | watch | `test-writer` writes tests; `advance red --test-cmd "go test ./api/..."` fails for the right reason | test files | `red` | implement |
 | 7 | watch; read the diff | `developer` implements; `advance green` re-runs the test | production code | `green` | verify |
