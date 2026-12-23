@@ -23,6 +23,10 @@ To see whether you are up to date: `<project-dir>/.scaffold-version` is the kit 
 
 There is no `<kit>/bin/upgrade.sh` any more: the kit is one binary and a checkout of it is not needed.
 
+## 3.3.1 -> 3.3.2: `pr-review` skill
+
+No manual step; `sdkit upgrade` installs the new skill. New: `/pr-review <id>` and `sdkit pr show|comment|notes` (a PR by number on Bitbucket, GitHub or GitLab). Review notes are versioned in `<project-dir>/work/pr-review/<id>/` (already git-ignored). The `reviewer` role accepts two optional handoff lines, `RANGE:` and `PRIOR:`; its output format is unchanged.
+
 ## 3.3.0 -> 3.3.1: cleanup of leftover commands
 
 No manual step. Removed, because the workflow no longer calls them:

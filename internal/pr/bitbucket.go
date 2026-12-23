@@ -160,6 +160,11 @@ func (r *Request) bitbucketComments(ctx context.Context, branch string) error {
 	if id == 0 {
 		return fail(1, "no PR for branch %s", branch)
 	}
+	return r.bitbucketPrintComments(get, base, id)
+}
+
+// bitbucketPrintComments prints every comment of PR id (get is the authenticated, error-mapping GET).
+func (r *Request) bitbucketPrintComments(get func(string) ([]byte, error), base string, id int) error {
 	url, n := fmt.Sprintf("%s/%d/comments?pagelen=100", base, id), 0
 	for url != "" {
 		b, err := get(url)

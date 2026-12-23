@@ -89,3 +89,25 @@ func TestBitbucketComments(t *testing.T) {
 		t.Errorf("deleted comment shown: %s", got)
 	}
 }
+
+// A review note is vN.md; the next version follows the highest one, whatever gaps or stray files exist, and the PR id is a path component.
+func TestReviewNotes(t *testing.T) {
+	for _, c := range []struct {
+		names []string
+		next  int
+		last  string
+	}{
+		{nil, 1, ""},
+		{[]string{"v1.md", "v2.md"}, 3, "v2.md"},
+		{[]string{"v1.md", "v10.md", "v9.md", "notes.txt", "v3.md.bak"}, 11, "v10.md"},
+	} {
+		if n, l := NextVersion(c.names); n != c.next || l != c.last {
+			t.Errorf("%v: got v%d %q", c.names, n, l)
+		}
+	}
+	for id, ok := range map[string]bool{"42": true, "": false, "../x": false, "4 2": false, "1234567890": false} {
+		if ValidID(id) != ok {
+			t.Errorf("ValidID(%q) should be %v", id, ok)
+		}
+	}
+}

@@ -6,7 +6,7 @@
 
 **Make your coding agent follow a real engineering process, enforced by code instead of left to its good intentions.**
 
-![Version 3.3.1](https://img.shields.io/badge/version-3.3.1-blue)
+![Version 3.3.2](https://img.shields.io/badge/version-3.3.2-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-informational)
 ![Codex](https://img.shields.io/badge/Codex-supported-informational)
@@ -368,6 +368,7 @@ Nine skills and fourteen roles ship in this version.
 | `merge-specs` | Analyst: merge sibling spec changes into the next revision (semantic merge, a person decides conflicts) |
 | `generate-tasks` | Analyst: split an approved spec into Jira subtasks |
 | `incident-to-rule` | Turn a resolved bug or incident into a lasting guard |
+| `pr-review` | `/pr-review <id>`: review an opened PR by number, incrementally (v1, v2, ... in `<project-dir>/work/pr-review/<id>/`, earlier findings tracked), and post one comment in a fixed format |
 | `scaffold-init`, `scaffold-doctor` | Set a repo up, and check that the setup is complete |
 
 ---
