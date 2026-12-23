@@ -43,7 +43,7 @@ Two extra principles: **tokens are neither wasted nor starved** (section 18), an
 
 | Part | Count | What it does |
 |---|---|---|
-| **Skill** | 9 | Instruction sets that run the task: `spec-driven-dev` (main flow, loaded progressively via `references/`), `incident-to-rule`, `scaffold-init`, `scaffold-doctor`, and the role-aware set `generate-specs`, `generate-design`, `update-specs`, `merge-specs`, `generate-tasks` ([role-aware.md](role-aware.md)) |
+| **Skill** | 10 | Instruction sets that run the task: `spec-driven-dev` (main flow, loaded progressively via `references/`), `incident-to-rule`, `pr-review`, `scaffold-init`, `scaffold-doctor`, and the role-aware set `generate-specs`, `generate-design`, `update-specs`, `merge-specs`, `generate-tasks` ([role-aware.md](role-aware.md)) |
 | **Role** | 14 | Tool-independent definitions under `core/roles/`: `orchestrator`, `analyst`, `scout`, `engineer`, `developer`, `test-writer`, `devsecops`, `reviewer`, `security-auditor`, `spec-reviewer`, `prespec-gaps`, `page-modeler`, `requirements-writer`, `verifier`. Thirteen are generated as subagents; `verifier`'s strong-tier twin `verifier-deep` (via `deep: strong`) is generated too, so **14 role files** per host |
 | **Hook** | 20 | 20 guards and info hooks inside the one `sdkit hook` entry (`internal/hook`, one file each), run automatically during tool steps and session boundaries: `session-context`, `session-memory`, `check-tools`, `guard-secrets`, `guard-protected`, `frozen-tests`, `guard-prod`, `guard-git`, `guard-readonly`, `guard-phase`, `guard-pr`, `post-edit-fmt`, `stop-verify`, `record-verdict`, `value-report`, `usage-log`, `guard-budget`, `guard-noisy`, `result-size`, `check-contract`. Claude Code wires them in `hooks/hooks.json`; Gemini and Cursor call the same entry with `sdkit hook --host`, OpenCode through a plugin. Where there are no hooks, git hooks (`sdkit guard`) enforce most of the same rules |
 | **Verification engine** | 1 core + steps per stack | `internal/verify` (diff base, changed files, `verify.d`, green-result cache) + `internal/stack/<stack>.go` (the stack's own checks) |
@@ -262,6 +262,7 @@ close off writing files via `Bash`). Non-Claude tools and a direct `git push` ar
 |---|---|---|
 | `spec-driven-dev` | On every new task | The flow above (analyst, plan gate, implementation with roles, verification) |
 | `incident-to-rule` | After a bug is fixed | Turns the incident into a lasting guard (below) |
+| `pr-review` | A PR is opened (`/pr-review <id>`), or its author pushed fixes after an earlier review | Reviews the PR by number with the `reviewer` role (plus `security-auditor` when triggered). Each run is a version `vN` kept in `<project-dir>/work/pr-review/<id>/` (personal, git-ignored); `v2+` reviews only what changed since the previous head, marks every earlier finding FIXED/OPEN/REGRESSED/ACKNOWLEDGED and runs one whole-PR pass for effects outside the delta. The note is the PR comment: a fixed format (`skills/pr-review/references/format.md`), posted as one new comment per version after you confirm. A PASS is not an approval |
 | `scaffold-init` | When setting up a new repo, **once** | Asks which hosts (Claude/Codex/OpenCode/Cursor/Gemini), runs `sdkit init --host ...`, helps fill in `project.md`, runs doctor at the end |
 | `scaffold-doctor` | After install, or if something seems not to work | Runs `sdkit doctor` and says what to change where for every `FAIL` |
 | `generate-specs` | Analyst environment (`SDKIT_ENV=analyst`) | Turns pre-specs into reviewed specs, output as an OpenSpec change (`proposal.md`, `design.md`, `tasks.md`, `specs/`) via `openspec-propose` in `specs/<id>/` (`tasks.md` grouped by feature and, inside, by the picked roles, and `design.md` with a `## Technical impact` section: data, api, events, existing, security, rollout, each answered or raised as a question; `sdkit review lint` enforces both; plus `business-requirements.md`, one readable document derived from the spec for developers, analysts, customers and PMs), reviewed until `SPEC_REVIEW_MAX_ROUNDS`, then a PR; prose in `ANALYST_LANGUAGE` (default `tr`) ([role-aware.md](role-aware.md)) |
@@ -562,6 +563,7 @@ Task and session value report: roles/models, token categories, API-equivalent co
 - `sdkit pricing refresh|status`: the price table `<project-dir>/pricing.json` (public AWS Bedrock list; `sdkit init` installs it, `sdkit doctor --update-pricing` refreshes it; a table you edited is never replaced). [design-usage.md](design-usage.md) §3.
 - `sdkit usage window|reconcile`: the share of a cumulative session transcript that belongs to the open task, and filling in subagent runs that were unreadable at SubagentStop.
 - `sdkit pr comments [BRANCH]`: every comment of the branch's PR (Bitbucket through the REST API with pagination, GitHub/GitLab through `gh`/`glab`); how `update-specs` reads Tech Lead change requests.
+- `sdkit pr show [--diff|--comments] <id>`, `sdkit pr comment <id> <file>`, `sdkit pr notes <id>`: a PR by number (metadata and description, diff or comments), one comment posted on it, and the review-notes directory with the next version (`pr-review`; the id is digits only).
 - `sdkit pr check [--base REF]`: cheap PR check (changed JSON files are valid, `audit policy` passes); `templates/ci/pr-check.yml` is an example, not installed.
 
 ### `sdkit plan parity <plan.md> <proposal.md> [tasks.md] [--loose]`
@@ -845,7 +847,7 @@ spec-driven-kit/
 │   ├── tiers.env          tier -> model mapping (Claude, Codex, OpenCode, Cursor, Gemini)
 │   ├── hosts.env          host tool/permission names (read-only shell allow-list, Gemini tools, OpenCode key)
 │   └── rules/             general, git, test-first, token-economy     (language-independent)
-├── skills/                spec-driven-dev (+ references/), incident-to-rule, scaffold-init, scaffold-doctor, generate-specs, generate-design, update-specs, merge-specs, generate-tasks
+├── skills/                spec-driven-dev (+ references/), incident-to-rule, pr-review, scaffold-init, scaffold-doctor, generate-specs, generate-design, update-specs, merge-specs, generate-tasks
 ├── agents/                GENERATED Claude agents (including verifier-deep; from core/roles; do not edit by hand)
 ├── adapters/
 │   ├── codex/ opencode/   GENERATED role files (+ config.toml.snippet; OpenCode guard plugin plugins/)

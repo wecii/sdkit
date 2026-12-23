@@ -7,6 +7,7 @@ For details see [guide.md](guide.md).
 ```
 /spec-driven-dev <ticket or description>    # new task (full name: /spec-driven-kit:spec-driven-dev)
 /incident-to-rule                           # after a bug is fixed, add a lasting guard
+/pr-review <id>                             # review an opened PR by number; v2+ is incremental; posts one comment (notes: <project-dir>/work/pr-review/<id>/)
 /scaffold-init                              # new repo, once (by the person setting it up); host: claude, codex, opencode, cursor, gemini (several, comma-separated)
                                             # on Codex invoke it as: $spec-driven-dev
 /scaffold-doctor                            # is the install sound?

@@ -19,10 +19,13 @@ func init() { cli.Register("pr", runPR) }
 
 const prUsage = `usage: sdkit pr open [--repo-dir D] [--check|--reuse|--update|--close BRANCH] "<title>" <description-file> [destination-branch]
        sdkit pr check [--base REF]
-       sdkit pr comments [--repo-dir D] [BRANCH]   (all comments of the branch's PR; default: current branch)`
+       sdkit pr comments [--repo-dir D] [BRANCH]   (all comments of the branch's PR; default: current branch)
+       sdkit pr show [--repo-dir D] [--diff|--comments] <id>   (a PR by number: metadata + description, its diff, or its comments)
+       sdkit pr comment [--repo-dir D] <id> <file>             (post the file as one comment on the PR)
+       sdkit pr notes [--repo-dir D] <id>                      (review notes dir, next version and previous note of the PR)`
 
 func runPR(args []string) int {
-	if len(args) == 0 || (args[0] != "open" && args[0] != "check" && args[0] != "comments") {
+	if len(args) == 0 || (args[0] != "open" && args[0] != "check" && args[0] != "comments" && args[0] != "show" && args[0] != "comment" && args[0] != "notes") {
 		fmt.Fprintln(os.Stderr, prUsage)
 		return cli.ExitUsage
 	}
@@ -67,7 +70,7 @@ func runPR(args []string) int {
 		return cli.ExitOK
 	}
 	r := &pr.Request{Mode: "create", Out: os.Stdout, Err: os.Stderr}
-	check := false
+	check, what := false, ""
 	var pos []string
 	for i := 0; i < len(args); i++ {
 		val := func() string {
@@ -87,6 +90,10 @@ func runPR(args []string) int {
 			r.Reuse = true
 		case "--check":
 			check = true
+		case "--diff":
+			what = "diff"
+		case "--comments":
+			what = "comments"
 		case "--update":
 			r.Mode = "update"
 		case "--close":
@@ -109,6 +116,23 @@ func runPR(args []string) int {
 	r.Host = r.Getenv("PR_HOST")
 	if v, ok := s.Raw("PR_HOST"); r.Host == "" && ok {
 		r.Host = v
+	}
+	switch sub {
+	case "show", "notes":
+		if len(pos) != 1 {
+			fmt.Fprintln(os.Stderr, prUsage)
+			return cli.ExitUsage
+		}
+		if sub == "notes" {
+			return end(pr.Notes(func(f string, a ...any) { fmt.Printf(f, a...) }, p.Dir(), pos[0]))
+		}
+		return end(r.Show(context.Background(), pos[0], what))
+	case "comment":
+		if len(pos) != 2 {
+			fmt.Fprintln(os.Stderr, prUsage)
+			return cli.ExitUsage
+		}
+		return end(r.PostComment(context.Background(), pos[0], pos[1]))
 	}
 	if sub == "comments" {
 		branch := ""

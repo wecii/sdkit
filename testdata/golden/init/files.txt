@@ -44,6 +44,10 @@ README.md ->
 .agents/skills/merge-specs/SKILL.md
 .agents/skills/merge-specs/references/decide.md
 .agents/skills/merge-specs/references/judge.md
+.agents/skills/pr-review/SKILL.md
+.agents/skills/pr-review/references/checklist.md
+.agents/skills/pr-review/references/format.md
+.agents/skills/pr-review/references/incremental.md
 .agents/skills/scaffold-doctor/SKILL.md
 .agents/skills/scaffold-init/SKILL.md
 .agents/skills/spec-driven-dev/SKILL.md
