@@ -199,7 +199,7 @@ flowchart TD
     IN -->|"field missing, spec unknown,<br/>dependency open: refused"| IN
     IN --> RK{{"You confirm the risk<br/>can only be raised, never lowered"}}
     RK --> EX["Explore: read the spec at the pinned revision<br/>scout finds the code"]
-    EX --> PG{{"Plan gate on the task scope<br/>1 / 3 / 5 question rounds by risk"}}
+    EX --> PG{{"Plan gate on the task scope<br/>one round of questions"}}
     PG -->|"Edit a section"| PG
     PG -->|"Stop here"| AB["Task stops here"]
     PG -->|"Approve and propose"| PR["DoD: one D line per acceptance criterion<br/>design.md for high<br/>phase: proposed"]
@@ -281,7 +281,7 @@ Gate phases: `intake → proposed → red → green → verified → pr → done
 |---|---|---|---|
 | **Intake** | `intake` | `sdkit sdd start --ticket <KEY>` fetches the subtask, validates its contract, checks that the pinned `specSha` exists in `SPECS_DIR` and that every dependency is done. The risk comes from the task | The start is accepted and you confirm the risk (you can only raise it) |
 | **Explore** | `intake` | Read the spec at the pinned revision; `scout` answers "where is X" cheaply, cached per code state | The problem is grounded in code and spec |
-| **Plan gate** | `intake` | For medium/high the `engineer` drafts design, test strategy and task split. You are questioned on the plan in batched rounds (1 low, 3 medium, 5 high). Work outside the task's `scope` is a question, not a silent extension | You pick `Approve and propose` |
+| **Plan gate** | `intake` | For medium/high the `engineer` drafts design, test strategy and task split. You are questioned on the plan in one round, back to back. Work outside the task's `scope` is a question, not a silent extension | You pick `Approve and propose` |
 | **Definition of Done** | `proposed` | `start` already wrote one `D<n>: ... \| Verified by: ...` line per acceptance criterion; you refine each from the spec text and write `design.md` for high | `advance proposed` re-fetches the contract (same `specSha`), re-checks dependencies and finds the DoD list (high: also a race/ordering section) |
 | **Test first** | `red` | `test-writer` writes the failing test. Only test files may change | `advance red` runs the test and it **fails** |
 | **Implement** | `green` | `developer` writes code until the test passes. Independent tasks (disjoint `writes:`) run as parallel subagents in separate worktrees | `advance green` runs the test and it **passes** |

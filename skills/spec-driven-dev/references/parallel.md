@@ -26,6 +26,7 @@ Use parallel only if all hold: risk is `medium` or `high`, at least two tasks ha
 | `developer` ‖ `devsecops` | Source vs pipeline/infra files |
 | `verifier` ‖ `reviewer` ‖ `security-auditor` | All read-only on the same final diff, none sees the others' output (`high`; `MAX_PARALLEL` must allow it, else the verifier and one reviewer first) |
 | `analyst` ‖ `scout` | Intake: the scout answers questions that come from the raw task text, not from the analyst's brief |
+| `engineer` ‖ `scout` | `medium`/`high` explore: the engineer drafts from the analyst's brief, the scout answers code questions; neither waits for the other |
 
 Never parallelize: the `verifier` with the implementer or any writer, two writers on one file, anything that depends on a result that is not finished.
 

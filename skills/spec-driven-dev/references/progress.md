@@ -1,6 +1,6 @@
 # Step progress line
 
-Read once, when the risk label is confirmed (end of §0), and keep to it. The user should always see how far a run is.
+Read once, when the plan gate has confirmed the risk label (its first question), and keep to it. The user should always see how far a run is.
 
 ## Format
 One line, printed as plain text in the conversation (no tool call, no file), at the start and at the end of every step:
@@ -34,7 +34,7 @@ Never write token numbers yourself and never estimate them: if there is no `usag
 So `total` is 7 for `low`, 8 for `medium` and `high`. §6 (failure routing) is not a step: a retry stays inside `verify` and prints no new line, a spec gap that goes back to `plan` reprints that step's lines with the same numbers.
 
 ## Rules
-- Before the risk label is confirmed the total is unknown: the `intake` start line uses `?` (`Step 1/?: intake — started`); its `done` line and every later line carry the real total.
+- The risk label is confirmed at the plan gate, so until then the total is unknown: the `intake`, `explore` and `plan` start lines and the `intake` and `explore` done lines use `?` (`Step 1/?: intake — started`); the `plan` done line and every later line carry the real total, and the steps already printed keep their ordinals.
 - A step the user or a gate skips still prints `— skipped` with its number, and the total is not changed afterwards. If something changes the list mid-run (risk label overridden), say so in one line and use the new total from then on.
 - Resume (`sdkit state <slug> show`): print no catch-up lines; continue with the recorded step's `started` line and its ordinal in the list.
 - Every host prints the same text; no host-specific tool is involved.

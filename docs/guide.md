@@ -18,8 +18,8 @@ Contents: 1. What it is · 2. Overview · 3. Plugin side and project side ·
 Instead of tackling a task with Claude Code "in one go, unchecked", the kit runs it through **a defined process**:
 
 ```
-task ──► analyst (anything missing?) ──► risk label (you confirm) ──► explore
-     ──► PLAN GATE (you approve in detail) ──► proposal + test-verified "Definition of Done"
+task ──► analyst (anything missing?) ──► explore (scout ‖ engineer draft)
+     ──► PLAN GATE (one round: risk label, gaps, plan; you approve in detail) ──► proposal + test-verified "Definition of Done"
      ──► test first (RED) ──► implement with roles (GREEN, in parallel if needed)
      ──► independent verification ──► PR (the agent opens it) ──► closeout
 ```
@@ -126,20 +126,20 @@ old kit versions that is still in the file is deleted by hand once.
 The main skill. Starts with `/spec-driven-dev <ticket or description>`. It runs the steps below in order. It uses no OpenSpec skill and writes no spec: approved specs come from the analyst side (`generate-specs`, read-only submodule), or, standalone, the approved `plan.md` is the spec. The main session plays the **orchestrator** role.
 The skill is kept short; details are under `references/` and read only at the relevant step (`plan-gate.md`, `parallel.md`, `handoff.md`, `hosts.md`, `model-routing.md`, `progress.md`).
 
-**Progress line.** At the start and at the end of every step the orchestrator prints one line, `[sdkit] orchestrator · Step 5/8: implement — started` / `… — done`, so the developer sees which step runs and how many are left. The total counts only the steps that run for this change (7 for `low`, which has no verification step; 8 for `medium` and `high`); failure routing (§6) is not a step. Before the risk label is confirmed the total is shown as `?`. The format and counting rules are defined once in `skills/spec-driven-dev/references/progress.md`.
+**Progress line.** At the start and at the end of every step the orchestrator prints one line, `[sdkit] orchestrator · Step 5/8: implement — started` / `… — done`, so the developer sees which step runs and how many are left. The total counts only the steps that run for this change (7 for `low`, which has no verification step; 8 for `medium` and `high`); failure routing (§6) is not a step. Until the plan gate has confirmed the risk label the total is shown as `?`. The format and counting rules are defined once in `skills/spec-driven-dev/references/progress.md`.
 
-### Step 0: Input, analyst and risk label
+### Step 0: Input and analyst
 - If a ticket number is given and `TRACKER` is set, the ticket is fetched; otherwise the description becomes the task directly.
 - The **`analyst` role** reviews the task: goal, testable acceptance criteria, scope and out of scope, errors/edge cases, data impact, performance/security
   requirements, dependencies, testability. It finds what can be answered from the code itself and asks the user only what the code cannot answer.
   Output: `READINESS: READY|NEEDS-INFO`, task brief, `GAPS` (what is missing, why it matters, question, suggested default), `ASSUMPTIONS`, proposed risk label.
 - The analyst runs at `low` risk too (cheap and consistent; depth is set by tier, not by risk). Roles do not call other roles: lookup questions it cannot answer are written at the end of its output as `NEEDS-LOOKUP: <soru>` lines, and the orchestrator runs `scout` **once** and hands the answer back as a path.
-- If `NEEDS-INFO`, the gaps are asked to you as at most 4 questions per round (suggested default as the first option). No progress while a gap that affects the DoD is open.
-- **You confirm or change** the risk label (`low` / `medium` / `high`); after that it does not change unless you say so. Risk is independent of ticket priority.
-- The task state is written with `sdkit state <slug> init <risk> <branch>` to `<project-dir>/work/<slug>/state.json` (see "Resuming" below).
+- If `NEEDS-INFO`, nothing is asked yet: the gaps go into plan section 2 with the analyst's suggested default and are asked at the plan gate, in the same single round as everything else.
+- The analyst's risk label is provisional. **You confirm or change** it (`low` / `medium` / `high`) as the first question of the plan gate; after that it does not change unless you say so. Risk is independent of ticket priority.
+- The task state is written with `sdkit state <slug> init <risk> <branch>` to `<project-dir>/work/<slug>/state.json` once the plan is approved (see "Resuming" below).
 
 ### Step 1: Explore
-The problem is grounded in the code (managed: in the spec at the pinned revision first). "Where is it defined / who calls it" questions go to the cheap `scout` role. Not skipped at `low` risk either.
+The problem is grounded in the code (managed: in the spec at the pinned revision first). "Where is it defined / who calls it" questions go to the cheap `scout` role. Not skipped at `low` risk either. At `medium`/`high` the `engineer` draft starts in the same message as the scout's questions (neither waits for the other).
 
 ### Step 2: Plan gate (before the proposal)
 The final check of what will be done, **before** `propose`, by asking you in detail. The plan is kept in `<project-dir>/work/<slug>/plan.md` (personal, not in git).
@@ -148,17 +148,17 @@ At `medium`/`high` risk the `engineer` role prepares the draft design, test stra
 Plan sections: scope and out of scope · assumptions and open questions · **DoD (each item with "Verified by")** · design (rejected alternatives, race scenario for `high`) ·
 execution plan (tasks, waves, roles) · cost shape (size, number of agent runs; no made-up token counts) · risks and rollout · decision log.
 
-How it asks: in rounds, at most 4 questions per round, as many rounds as needed; one decision per question (no nested questions; it splits them) and every decision the section hides is asked; each question quotes the relevant text and offers `Onayla` and concrete alternatives; a free-form answer is always possible.
+How it asks: **one round, back to back**: the risk label first, then every analyst gap and every other open decision, asked one after another (the host tool takes at most 4 per call, so the next call follows at once) and applied together when the round is over; one decision per question (no nested questions; it splits them) and every decision the section hides is asked; each question quotes the relevant text and offers `Onayla` and concrete alternatives; a free-form answer is always possible.
 
-| Risk | Rounds |
+| Risk | What the round covers |
 |---|---|
-| `low` | Scope + DoD + execution, one question per item, then final approval |
-| `medium` | Scope/assumptions · DoD and test strategy item by item · execution and cost · final approval |
-| `high` | In addition to the above, a design and race scenario round and a risks/rollout round · final approval |
+| `low` | Risk label, scope + DoD + execution, one question per item, then final approval |
+| `medium` | Risk label, scope/assumptions, DoD and test strategy item by item, execution and cost, then final approval |
+| `high` | In addition to the above, the design and race scenario and risks/rollout, then final approval |
 
 **Updating:** every answer is applied to the plan and written to the decision log. Changes **propagate**: if the DoD changes, test strategy and tasks are rechecked;
 if the design changes, the DoD and tasks. Only sections that changed and have consequences are shown again. At any later step you can say "update the plan";
-only the affected rounds are repeated, and `proposal.md`/`tasks.md` are updated to match.
+only the affected questions are asked again, and `proposal.md`/`tasks.md` are updated to match.
 The final approval has three options: `Approve and propose` / `Edit a section` / `Stop here`. Only the first moves on to the proposal.
 
 ### Step 3: Proposal and test-verified Definition of Done
@@ -941,7 +941,7 @@ wave 3: T4(test-writer)      # write path overlaps with T2, moved later
 ```
 
 Safe parallel pairs: `test-writer ‖ developer` (if the test and interface are fixed in the plan; the developer cannot change the test) · two `developer`s with disjoint `writes:` · `developer ‖ devsecops` ·
-`verifier ‖ reviewer ‖ security-auditor` (`high`, all read-only, none sees another's output) · `analyst ‖ scout` at intake. **Never:** `verifier` with the implementer, two writers on the same file, work that depends on an unmerged result.
+`verifier ‖ reviewer ‖ security-auditor` (`high`, all read-only, none sees another's output) · `analyst ‖ scout` at intake, `engineer ‖ scout` at explore (`medium`/`high`). **Never:** `verifier` with the implementer, two writers on the same file, work that depends on an unmerged result.
 
 Parallel tasks run in the main checkout, never in a worktree of their own: tasks of one wave have disjoint `writes:` sets, so they do not collide, and `sdkit dispatch claim` refuses an overlapping one. After each wave the orchestrator runs `sdkit plan writes` (a task outside its `writes:` set is a plan error), then `verify --fast`, and only then starts the next wave. Set `PARALLEL=off` to run one task at a time.
 At `high` risk reviewer and security-auditor start in the same message as the verifier (plus host skills if `EXTRA_REVIEW_SKILLS` is set). A merge conflict means the write sets were wrong: stop, tell the user, fix the plan. At most `MAX_PARALLEL` (default 3) subagents at the same time: `sdkit plan waves` splits a larger wave, and tasks that do not fit move to the next wave.
